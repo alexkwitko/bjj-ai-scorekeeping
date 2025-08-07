@@ -1,0 +1,789 @@
+{% extends "base.html" %}
+
+{% block title %}Nightly Auto Training - BJJ AI System{% endblock %}
+
+{% block page_title %}<i class="fas fa-moon"></i> Nightly Auto Training{% endblock %}
+
+{% block page_description %}Automated YouTube video training system that runs while you sleep{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Schedule Status ---->
+    <div class="col-12 mb-4">
+        <div class="feature-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3><i class="fas fa-clock"></i> Training Schedule</h3>
+                <div class="schedule-status" id="schedule-status">
+                    <span class="badge bg-success">Loading...</span>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="schedule-info">
+                        <h5>Next Run</h5>
+                        <div class="next-run-time" id="next-run-time">
+                            <i class="fas fa-spinner fa-spin"></i> Calculating...
+                        </div>
+                        <div class="next-run-countdown" id="next-run-countdown">
+                            <!-- Countdown will be populated -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="schedule-info">
+                        <h5>Training Time</h5>
+                        <div class="training-time" id="training-time">--:--</div>
+                        <div class="training-days" id="training-days">No days selected</div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="schedule-info">
+                        <h5>Quick Controls</h5>
+                        <button class="btn btn-primary btn-sm me-2" onclick="configureSchedule()">
+                            <i class="fas fa-cog"></i> Configure
+                        </button>
+                        <button class="btn btn-warning btn-sm" onclick="runNow()" id="run-now-btn">
+                            <i class="fas fa-play"></i> Run Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- YouTube Sources ---->
+    <div class="col-lg-6">
+        <div class="feature-card">
+            <h3><i class="fas fa-youtube"></i> YouTube Video Sources</h3>
+            <p class="text-muted">Channels and search terms for automatic video discovery</p>
+            
+            <div class="sources-list" id="sources-list">
+                <div class="text-center py-3">
+                    <i class="fas fa-spinner fa-spin"></i> Loading sources...
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <button class="btn btn-primary-custom btn-sm" onclick="editSources()">
+                    <i class="fas fa-edit"></i> Edit Sources
+                </button>
+                <button class="btn btn-success-custom btn-sm ms-2" onclick="testSources()">
+                    <i class="fas fa-search"></i> Test Discovery
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Training History ---->
+    <div class="col-lg-6">
+        <div class="feature-card">
+            <h3><i class="fas fa-history"></i> Recent Training Runs</h3>
+            <p class="text-muted">History of automated training sessions</p>
+            
+            <div class="training-history" id="training-history">
+                <div class="text-center py-3">
+                    <i class="fas fa-spinner fa-spin"></i> Loading history...
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <button class="btn btn-info-custom btn-sm" onclick="viewFullHistory()">
+                    <i class="fas fa-list"></i> View All
+                </button>
+                <button class="btn btn-secondary btn-sm ms-2" onclick="clearHistory()">
+                    <i class="fas fa-trash"></i> Clear Old
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <!-- Current Status ---->
+    <div class="col-lg-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-heartbeat"></i> System Status</h3>
+            
+            <div class="status-grid">
+                <div class="status-item">
+                    <span class="status-label">Training Process:</span>
+                    <span class="status-value" id="training-status">
+                        <span class="badge bg-secondary">Idle</span>
+                    </span>
+                </div>
+                
+                <div class="status-item">
+                    <span class="status-label">Disk Space:</span>
+                    <span class="status-value" id="disk-usage">Calculating...</span>
+                </div>
+                
+                <div class="status-item">
+                    <span class="status-label">Last Model Update:</span>
+                    <span class="status-value" id="last-model-update">Never</span>
+                </div>
+                
+                <div class="status-item">
+                    <span class="status-label">Queue Size:</span>
+                    <span class="status-value" id="queue-size">0 videos</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Model Performance ---->
+    <div class="col-lg-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-chart-line"></i> Model Performance</h3>
+            
+            <div class="performance-stats" id="performance-stats">
+                <div class="stat-item">
+                    <div class="stat-label">Overall Accuracy</div>
+                    <div class="stat-value">
+                        <div class="progress progress-custom">
+                            <div class="progress-bar-custom" style="width: 85%"></div>
+                        </div>
+                        <span class="percentage">85%</span>
+                    </div>
+                </div>
+                
+                <div class="stat-item">
+                    <div class="stat-label">Training Samples</div>
+                    <div class="stat-value">
+                        <strong id="training-samples">1,247</strong> gestures
+                    </div>
+                </div>
+                
+                <div class="stat-item">
+                    <div class="stat-label">Gesture Coverage</div>
+                    <div class="stat-value">
+                        <strong id="gesture-coverage">12/18</strong> types
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Configuration Summary ---->
+    <div class="col-lg-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-cogs"></i> Configuration</h3>
+            
+            <div class="config-summary" id="config-summary">
+                <div class="config-item">
+                    <span class="config-label">Max Videos/Night:</span>
+                    <span class="config-value" id="max-videos">8</span>
+                </div>
+                
+                <div class="config-item">
+                    <span class="config-label">Confidence Threshold:</span>
+                    <span class="config-value" id="confidence-threshold">80%</span>
+                </div>
+                
+                <div class="config-item">
+                    <span class="config-label">Auto Cleanup:</span>
+                    <span class="config-value" id="auto-cleanup">7 days</span>
+                </div>
+                
+                <div class="config-item">
+                    <span class="config-label">Notifications:</span>
+                    <span class="config-value" id="notifications">Desktop</span>
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <button class="btn btn-warning-custom btn-sm" onclick="editConfig()">
+                    <i class="fas fa-edit"></i> Edit Config
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <!-- Live Progress (when running) ---->
+    <div class="col-12" id="live-progress" style="display: none;">
+        <div class="feature-card">
+            <h3><i class="fas fa-running"></i> Training in Progress</h3>
+            
+            <div class="progress-section">
+                <div class="current-task" id="current-task">
+                    Initializing...
+                </div>
+                
+                <div class="progress progress-custom mt-2">
+                    <div class="progress-bar-custom" id="overall-progress" style="width: 0%"></div>
+                </div>
+                <div class="progress-text">
+                    <span id="progress-current">0</span> / <span id="progress-total">0</span> videos processed
+                </div>
+            </div>
+            
+            <div class="row mt-3">
+                <div class="col-md-3">
+                    <div class="metric">
+                        <div class="metric-label">Videos Downloaded</div>
+                        <div class="metric-value" id="downloaded-count">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric">
+                        <div class="metric-label">Gestures Detected</div>
+                        <div class="metric-value" id="gestures-detected">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric">
+                        <div class="metric-label">High Confidence</div>
+                        <div class="metric-value" id="high-confidence">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric">
+                        <div class="metric-label">Time Elapsed</div>
+                        <div class="metric-value" id="elapsed-time">00:00</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <button class="btn btn-danger btn-sm" onclick="stopTraining()">
+                    <i class="fas fa-stop"></i> Stop Training
+                </button>
+                <button class="btn btn-info btn-sm ms-2" onclick="viewLogs()">
+                    <i class="fas fa-file-alt"></i> View Logs
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.schedule-info {
+    background: rgba(0,0,0,0.1);
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.schedule-info h5 {
+    margin-bottom: 10px;
+    color: #666;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+}
+
+.next-run-time {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #007bff;
+}
+
+.next-run-countdown {
+    font-size: 0.9rem;
+    color: #666;
+    margin-top: 5px;
+}
+
+.training-time {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #28a745;
+}
+
+.training-days {
+    font-size: 0.8rem;
+    color: #666;
+    margin-top: 5px;
+}
+
+.sources-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.source-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    border: 1px solid #e0e0e0;
+    border-radius: 5px;
+    margin-bottom: 8px;
+}
+
+.source-info {
+    flex: 1;
+}
+
+.source-name {
+    font-weight: bold;
+    color: #333;
+}
+
+.source-url {
+    font-size: 0.8rem;
+    color: #666;
+    margin-top: 2px;
+}
+
+.source-priority {
+    background: #007bff;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 0.7rem;
+    margin-left: 10px;
+}
+
+.training-history {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.history-item {
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    padding: 8px 12px;
+    border-left: 4px solid #ddd;
+    margin-bottom: 8px;
+    background: rgba(0,0,0,0.02);
+    border-radius: 0 5px 5px 0;
+}
+
+.history-item.success {
+    border-left-color: #28a745;
+}
+
+.history-item.error {
+    border-left-color: #dc3545;
+}
+
+.history-item.running {
+    border-left-color: #ffc107;
+}
+
+.history-time {
+    font-size: 0.8rem;
+    color: #666;
+    margin-bottom: 2px;
+}
+
+.history-details {
+    font-size: 0.9rem;
+    flex: 1;
+}
+
+.history-stats {
+    text-align: right;
+    font-size: 0.8rem;
+    color: #666;
+}
+
+.status-grid {
+    display: grid;
+    grid-gap: 10px;
+}
+
+.status-item, .config-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+.status-item:last-child, .config-item:last-child {
+    border-bottom: none;
+}
+
+.status-label, .config-label {
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.status-value, .config-value {
+    font-weight: bold;
+}
+
+.performance-stats .stat-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.stat-value {
+    display: flex;
+    align-items: center;
+}
+
+.progress {
+    width: 120px;
+    height: 6px;
+    margin-right: 10px;
+}
+
+.percentage {
+    font-weight: bold;
+    min-width: 35px;
+}
+
+.progress-section {
+    background: rgba(0,0,0,0.05);
+    padding: 15px;
+    border-radius: 8px;
+}
+
+.current-task {
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.progress-text {
+    text-align: center;
+    font-size: 0.9rem;
+    color: #666;
+    margin-top: 5px;
+}
+
+.metric {
+    text-align: center;
+    background: rgba(255,255,255,0.5);
+    padding: 10px;
+    border-radius: 5px;
+}
+
+.metric-label {
+    font-size: 0.8rem;
+    color: #666;
+    margin-bottom: 5px;
+}
+
+.metric-value {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #007bff;
+}
+
+.schedule-status .badge {
+    font-size: 0.9rem;
+}
+
+.btn-info-custom {
+    background: linear-gradient(135deg, #17a2b8, #138496);
+    border: none;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-info-custom:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+    color: white;
+}
+</style>
+
+<script>
+let refreshInterval;
+let countdownInterval;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadScheduleStatus();
+    loadYouTubeSources();
+    loadTrainingHistory();
+    loadSystemStatus();
+    
+    // Start refresh intervals
+    refreshInterval = setInterval(loadSystemStatus, 30000); // Every 30 seconds
+    countdownInterval = setInterval(updateCountdown, 60000); // Every minute
+});
+
+async function loadScheduleStatus() {
+    try {
+        const response = await fetch('/api/nightly_training/schedule');
+        const data = await response.json();
+        
+        if (data.success) {
+            updateScheduleDisplay(data.schedule);
+        } else {
+            console.error('Failed to load schedule:', data.error);
+        }
+    } catch (error) {
+        console.error('Error loading schedule:', error);
+    }
+}
+
+function updateScheduleDisplay(schedule) {
+    // Training time
+    const hour = schedule.time.hour.toString().padStart(2, '0');
+    const minute = schedule.time.minute.toString().padStart(2, '0');
+    const time12 = new Date(`2000-01-01 ${hour}:${minute}`).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    
+    document.getElementById('training-time').textContent = `${hour}:${minute} (${time12})`;
+    
+    // Active days
+    const activeDays = [];
+    const dayNames = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    const dayAbbrev = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    
+    dayNames.forEach((day, index) => {
+        if (schedule.days_of_week[day]) {
+            activeDays.push(dayAbbrev[index]);
+        }
+    });
+    
+    document.getElementById('training-days').textContent = 
+        activeDays.length > 0 ? activeDays.join(', ') : 'No days selected';
+    
+    // Schedule status
+    const statusBadge = document.getElementById('schedule-status');
+    if (schedule.enabled && activeDays.length > 0) {
+        statusBadge.innerHTML = '<span class="badge bg-success">Enabled</span>';
+    } else {
+        statusBadge.innerHTML = '<span class="badge bg-warning">Disabled</span>';
+    }
+    
+    // Calculate next run
+    calculateNextRun(schedule);
+}
+
+function calculateNextRun(schedule) {
+    const now = new Date();
+    const hour = schedule.time.hour;
+    const minute = schedule.time.minute;
+    
+    const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    const currentDay = now.getDay() === 0 ? 6 : now.getDay() - 1; // Convert Sunday=0 to Sunday=6
+    
+    // Find next active day
+    let nextRun = null;
+    for (let i = 0; i < 8; i++) {
+        const checkDay = (currentDay + i) % 7;
+        const dayName = days[checkDay];
+        
+        if (schedule.days_of_week[dayName]) {
+            const nextDate = new Date(now);
+            nextDate.setDate(now.getDate() + i);
+            nextDate.setHours(hour, minute, 0, 0);
+            
+            // If it's today but time has passed, skip to next occurrence
+            if (i === 0 && nextDate <= now) {
+                continue;
+            }
+            
+            nextRun = nextDate;
+            break;
+        }
+    }
+    
+    if (nextRun) {
+        document.getElementById('next-run-time').textContent = 
+            nextRun.toLocaleDateString() + ' at ' + nextRun.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        updateCountdown();
+    } else {
+        document.getElementById('next-run-time').textContent = 'No runs scheduled';
+        document.getElementById('next-run-countdown').textContent = '';
+    }
+}
+
+function updateCountdown() {
+    // This would calculate time until next run
+    // Implementation would depend on stored next run time
+}
+
+async function loadYouTubeSources() {
+    try {
+        const response = await fetch('/api/nightly_training/sources');
+        const data = await response.json();
+        
+        if (data.success) {
+            displayYouTubeSources(data.sources);
+        }
+    } catch (error) {
+        console.error('Error loading sources:', error);
+    }
+}
+
+function displayYouTubeSources(sources) {
+    const container = document.getElementById('sources-list');
+    
+    if (!sources || sources.length === 0) {
+        container.innerHTML = '<p class="text-muted">No sources configured</p>';
+        return;
+    }
+    
+    let html = '';
+    sources.forEach(source => {
+        const priorityClass = source.priority === 1 ? 'bg-success' : source.priority === 2 ? 'bg-warning' : 'bg-secondary';
+        html += `
+            <div class="source-item">
+                <div class="source-info">
+                    <div class="source-name">${source.name}</div>
+                    <div class="source-url">${source.url}</div>
+                </div>
+                <div>
+                    <span class="source-priority ${priorityClass}">P${source.priority}</span>
+                    <span class="badge ${source.enabled ? 'bg-success' : 'bg-secondary'} ms-1">
+                        ${source.enabled ? 'ON' : 'OFF'}
+                    </span>
+                </div>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+async function loadTrainingHistory() {
+    try {
+        const response = await fetch('/api/nightly_training/history');
+        const data = await response.json();
+        
+        if (data.success) {
+            displayTrainingHistory(data.history);
+        }
+    } catch (error) {
+        console.error('Error loading history:', error);
+    }
+}
+
+function displayTrainingHistory(history) {
+    const container = document.getElementById('training-history');
+    
+    if (!history || history.length === 0) {
+        container.innerHTML = '<p class="text-muted">No training history available</p>';
+        return;
+    }
+    
+    let html = '';
+    history.slice(0, 5).forEach(run => { // Show only 5 most recent
+        const statusClass = run.status === 'completed' ? 'success' : 
+                          run.status === 'error' ? 'error' : 'running';
+        
+        html += `
+            <div class="history-item ${statusClass}">
+                <div class="history-details">
+                    <div class="history-time">${new Date(run.timestamp).toLocaleString()}</div>
+                    <div>${run.summary || 'Training run'}</div>
+                </div>
+                <div class="history-stats">
+                    ${run.videos_processed || 0} videos<br>
+                    ${run.gestures_detected || 0} gestures
+                </div>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+async function loadSystemStatus() {
+    try {
+        const response = await fetch('/api/nightly_training/status');
+        const data = await response.json();
+        
+        if (data.success) {
+            updateSystemStatus(data.status);
+        }
+    } catch (error) {
+        console.error('Error loading status:', error);
+    }
+}
+
+function updateSystemStatus(status) {
+    // Training status
+    const trainingStatus = document.getElementById('training-status');
+    if (status.is_running) {
+        trainingStatus.innerHTML = '<span class="badge bg-warning">Running</span>';
+        document.getElementById('live-progress').style.display = 'block';
+    } else {
+        trainingStatus.innerHTML = '<span class="badge bg-secondary">Idle</span>';
+        document.getElementById('live-progress').style.display = 'none';
+    }
+    
+    // Update other status fields
+    document.getElementById('disk-usage').textContent = status.disk_usage || 'Unknown';
+    document.getElementById('last-model-update').textContent = status.last_model_update || 'Never';
+    document.getElementById('queue-size').textContent = `${status.queue_size || 0} videos`;
+}
+
+function configureSchedule() {
+    window.open('/configure_schedule', '_blank');
+}
+
+async function runNow() {
+    if (confirm('Start nightly training now? This may take several hours.')) {
+        try {
+            const response = await fetch('/api/nightly_training/run_now', { method: 'POST' });
+            const data = await response.json();
+            
+            if (data.success) {
+                alert('Nightly training started!');
+                loadSystemStatus();
+            } else {
+                alert('Failed to start training: ' + data.error);
+            }
+        } catch (error) {
+            alert('Error starting training: ' + error.message);
+        }
+    }
+}
+
+function editSources() {
+    window.open('/edit_training_sources', '_blank');
+}
+
+function editConfig() {
+    window.open('/edit_training_config', '_blank');
+}
+
+async function testSources() {
+    try {
+        const response = await fetch('/api/nightly_training/test_sources', { method: 'POST' });
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(`Found ${data.videos_found} videos from ${data.sources_tested} sources`);
+        } else {
+            alert('Test failed: ' + data.error);
+        }
+    } catch (error) {
+        alert('Error testing sources: ' + error.message);
+    }
+}
+
+function viewFullHistory() {
+    window.open('/training_history', '_blank');
+}
+
+function clearHistory() {
+    if (confirm('Clear old training history? This cannot be undone.')) {
+        // Implementation for clearing history
+    }
+}
+
+function stopTraining() {
+    if (confirm('Stop the current training process?')) {
+        // Implementation for stopping training
+    }
+}
+
+function viewLogs() {
+    window.open('/training_logs', '_blank');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consent Management - BJJ Scoring System</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .consent-section {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+        
+        .consent-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin: 20px 0;
+            border-left: 5px solid #3498db;
+            transition: all 0.3s ease;
+        }
+        
+        .consent-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .consent-item.granted {
+            border-left-color: #27ae60;
+            background: #e8f5e8;
+        }
+        
+        .consent-item.denied {
+            border-left-color: #e74c3c;
+            background: #fdf2f2;
+        }
+        
+        .consent-item.expired {
+            border-left-color: #f39c12;
+            background: #fef8e7;
+        }
+        
+        .consent-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .consent-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .consent-status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .status-granted {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .status-denied {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .status-expired {
+            background: #f39c12;
+            color: white;
+        }
+        
+        .status-pending {
+            background: #95a5a6;
+            color: white;
+        }
+        
+        .consent-description {
+            margin: 15px 0;
+            line-height: 1.6;
+            color: #555;
+        }
+        
+        .consent-details {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            border: 1px solid #ddd;
+        }
+        
+        .consent-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary { background: #3498db; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-secondary { background: #95a5a6; color: white; }
+        
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .data-usage-chart {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .purpose-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .purpose-item {
+            background: #e3f2fd;
+            padding: 10px 15px;
+            margin: 8px 0;
+            border-radius: 5px;
+            border-left: 3px solid #2196f3;
+        }
+        
+        .legal-basis {
+            background: #fff3e0;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 3px solid #ff9800;
+            font-size: 0.9em;
+        }
+        
+        .retention-info {
+            background: #f3e5f5;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 3px solid #9c27b0;
+            font-size: 0.9em;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            color: #333;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .close {
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #aaa;
+        }
+        
+        .close:hover {
+            color: #e74c3c;
+        }
+        
+        .consent-history {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .history-item {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .timestamp {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        
+        .rights-panel {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .rights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .right-item {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        
+        .right-item:hover {
+            transform: translateY(-3px);
+        }
+        
+        .right-icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            z-index: 1001;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .notification.show { opacity: 1; }
+        .notification.success { background: #27ae60; }
+        .notification.error { background: #e74c3c; }
+        .notification.warning { background: #f39c12; }
+        .notification.info { background: #3498db; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 Privacy & Consent Management</h1>
+            <p>Manage your data privacy preferences and consent settings</p>
+        </div>
+        
+        <div class="consent-section">
+            <h2>Current Consent Status</h2>
+            <div id="consentItems">
+                <!-- Consent items will be populated here -->
+            </div>
+        </div>
+        
+        <div class="rights-panel">
+            <h2>Your Data Protection Rights</h2>
+            <p>Under GDPR, you have comprehensive rights over your personal data:</p>
+            
+            <div class="rights-grid">
+                <div class="right-item">
+                    <div class="right-icon">📋</div>
+                    <h3>Right to Access</h3>
+                    <p>Request a copy of all personal data we hold about you</p>
+                    <button class="btn btn-primary" onclick="requestDataAccess()">Request My Data</button>
+                </div>
+                
+                <div class="right-item">
+                    <div class="right-icon">📦</div>
+                    <h3>Data Portability</h3>
+                    <p>Download your data in a machine-readable format</p>
+                    <button class="btn btn-primary" onclick="requestDataPortability()">Export My Data</button>
+                </div>
+                
+                <div class="right-item">
+                    <div class="right-icon">✏️</div>
+                    <h3>Right to Rectification</h3>
+                    <p>Correct any inaccurate or incomplete information</p>
+                    <button class="btn btn-warning" onclick="requestDataCorrection()">Correct My Data</button>
+                </div>
+                
+                <div class="right-item">
+                    <div class="right-icon">🗑️</div>
+                    <h3>Right to Erasure</h3>
+                    <p>Request deletion of your personal data</p>
+                    <button class="btn btn-danger" onclick="requestDataDeletion()">Delete My Data</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="consent-section">
+            <h2>Consent History</h2>
+            <div class="consent-history" id="consentHistory">
+                <!-- Consent history will be populated here -->
+            </div>
+        </div>
+        
+        <div class="consent-section">
+            <h2>Data Usage Overview</h2>
+            <div class="data-usage-chart" id="dataUsageChart">
+                <p>Loading data usage information...</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Consent Details Modal -->
+    <div id="consentModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Consent Details</h2>
+            <div id="modalContent">
+                <!-- Modal content will be populated here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Data Request Modal -->
+    <div id="dataRequestModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeDataRequestModal()">&times;</span>
+            <h2 id="requestModalTitle">Data Request</h2>
+            <div id="requestModalContent">
+                <!-- Request modal content will be populated here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification -->
+    <div id="notification" class="notification"></div>
+
+    <script>
+        let consentData = null;
+        
+        // Load consent data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadConsentData();
+        });
+        
+        async function loadConsentData() {
+            try {
+                const response = await fetch('/api/gdpr/consent-status');
+                const data = await response.json();
+                
+                if (data.success) {
+                    consentData = data;
+                    updateConsentUI(data);
+                    updateDataUsageChart(data);
+                    updateConsentHistory(data.consent_history || []);
+                } else {
+                    showNotification('Failed to load consent data', 'error');
+                }
+            } catch (error) {
+                console.error('Error loading consent data:', error);
+                showNotification('Error loading consent data', 'error');
+            }
+        }
+        
+        function updateConsentUI(data) {
+            const container = document.getElementById('consentItems');
+            const consents = data.consents || [];
+            
+            if (consents.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #7f8c8d;">No consent records found.</p>';
+                return;
+            }
+            
+            container.innerHTML = consents.map(consent => `
+                <div class="consent-item ${consent.status}">
+                    <div class="consent-header">
+                        <div class="consent-title">${consent.purpose}</div>
+                        <div class="consent-status status-${consent.status}">${consent.status}</div>
+                    </div>
+                    
+                    <div class="consent-description">
+                        ${consent.description}
+                    </div>
+                    
+                    <div class="consent-details">
+                        <strong>Data Categories:</strong> ${consent.data_categories.join(', ')}<br>
+                        <strong>Legal Basis:</strong> ${consent.legal_basis}<br>
+                        ${consent.granted_at ? `<strong>Granted:</strong> ${new Date(consent.granted_at).toLocaleString()}<br>` : ''}
+                        ${consent.expires_at ? `<strong>Expires:</strong> ${new Date(consent.expires_at).toLocaleString()}` : ''}
+                    </div>
+                    
+                    <div class="legal-basis">
+                        <strong>Legal Basis:</strong> ${getLegalBasisDescription(consent.legal_basis)}
+                    </div>
+                    
+                    <div class="retention-info">
+                        <strong>Data Retention:</strong> ${getRetentionDescription(consent.data_categories)}
+                    </div>
+                    
+                    <div class="consent-controls">
+                        <button class="btn btn-primary" onclick="viewConsentDetails('${consent.id}')">
+                            View Details
+                        </button>
+                        
+                        ${consent.status === 'granted' ? `
+                            <button class="btn btn-warning" onclick="withdrawConsent('${consent.id}', '${consent.purpose}')">
+                                Withdraw Consent
+                            </button>
+                        ` : ''}
+                        
+                        ${consent.status === 'denied' || consent.status === 'withdrawn' ? `
+                            <button class="btn btn-success" onclick="grantConsent('${consent.purpose}', ${JSON.stringify(consent.data_categories).replace(/"/g, '&quot;')})">
+                                Grant Consent
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function updateDataUsageChart(data) {
+            const container = document.getElementById('dataUsageChart');
+            const usage = data.data_usage || {};
+            
+            container.innerHTML = `
+                <h3>How We Use Your Data</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    ${Object.entries(usage).map(([category, info]) => `
+                        <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 1.5em; margin-bottom: 10px;">${getCategoryIcon(category)}</div>
+                            <strong>${category.replace('_', ' ').toUpperCase()}</strong><br>
+                            <small>Records: ${info.count || 0}</small><br>
+                            <small>Last Used: ${info.last_used ? new Date(info.last_used).toLocaleDateString() : 'Never'}</small>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+        
+        function updateConsentHistory(history) {
+            const container = document.getElementById('consentHistory');
+            
+            if (history.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #7f8c8d;">No consent history available.</p>';
+                return;
+            }
+            
+            container.innerHTML = history.slice(0, 10).map(item => `
+                <div class="history-item">
+                    <strong>${item.action}</strong> - ${item.purpose}
+                    <div class="timestamp">${new Date(item.timestamp).toLocaleString()}</div>
+                    ${item.details ? `<div style="margin-top: 5px; color: #666;">${item.details}</div>` : ''}
+                </div>
+            `).join('');
+        }
+        
+        function getLegalBasisDescription(basis) {
+            const descriptions = {
+                'consent': 'Processing is based on your explicit consent, which you can withdraw at any time.',
+                'legitimate_interest': 'Processing is necessary for our legitimate interests, balanced against your privacy rights.',
+                'performance_of_contract': 'Processing is necessary to perform our service agreement with you.',
+                'legal_obligation': 'Processing is required by law or regulatory requirements.'
+            };
+            return descriptions[basis] || 'Legal basis not specified.';
+        }
+        
+        function getRetentionDescription(categories) {
+            const periods = {
+                'video_frames': '30 days',
+                'biometric_data': '90 days',
+                'gesture_data': '1 year',
+                'personal_identifiers': '7 years',
+                'training_data': '5 years',
+                'analytics_data': '1 year'
+            };
+            
+            const uniquePeriods = [...new Set(categories.map(cat => periods[cat] || '1 year'))];
+            return uniquePeriods.join(', ');
+        }
+        
+        function getCategoryIcon(category) {
+            const icons = {
+                'video_frames': '🎥',
+                'biometric_data': '👤',
+                'gesture_data': '👋',
+                'personal_identifiers': '📋',
+                'training_data': '🧠',
+                'analytics_data': '📊'
+            };
+            return icons[category] || '📄';
+        }
+        
+        async function withdrawConsent(consentId, purpose) {
+            if (!confirm(`Are you sure you want to withdraw consent for "${purpose}"? This may affect the functionality of our service.`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/gdpr/withdraw-consent', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        consent_id: consentId,
+                        purpose: purpose,
+                        reason: 'user_request'
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification('Consent withdrawn successfully', 'success');
+                    loadConsentData();
+                } else {
+                    showNotification(result.error || 'Failed to withdraw consent', 'error');
+                }
+            } catch (error) {
+                showNotification('Error withdrawing consent: ' + error.message, 'error');
+            }
+        }
+        
+        async function grantConsent(purpose, dataCategories) {
+            try {
+                const response = await fetch('/api/gdpr/grant-consent', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        purpose: purpose,
+                        data_categories: dataCategories,
+                        legal_basis: 'consent'
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification('Consent granted successfully', 'success');
+                    loadConsentData();
+                } else {
+                    showNotification(result.error || 'Failed to grant consent', 'error');
+                }
+            } catch (error) {
+                showNotification('Error granting consent: ' + error.message, 'error');
+            }
+        }
+        
+        async function requestDataAccess() {
+            showDataRequestModal('access', 'Request Data Access', `
+                <p>Request a complete copy of all personal data we hold about you.</p>
+                <p>This will include:</p>
+                <ul>
+                    <li>Your account information</li>
+                    <li>Consent records</li>
+                    <li>Data processing history</li>
+                    <li>Match and performance data</li>
+                </ul>
+                <p>We will provide your data within 30 days as required by GDPR.</p>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn btn-primary" onclick="submitDataRequest('access')">Request My Data</button>
+                    <button class="btn btn-secondary" onclick="closeDataRequestModal()">Cancel</button>
+                </div>
+            `);
+        }
+        
+        async function requestDataPortability() {
+            showDataRequestModal('portability', 'Data Portability Request', `
+                <p>Download your data in a machine-readable format (JSON).</p>
+                <p>This includes data processed based on your consent or contract performance.</p>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn btn-primary" onclick="submitDataRequest('portability')">Export My Data</button>
+                    <button class="btn btn-secondary" onclick="closeDataRequestModal()">Cancel</button>
+                </div>
+            `);
+        }
+        
+        async function requestDataCorrection() {
+            showDataRequestModal('rectification', 'Data Correction Request', `
+                <p>Request correction of inaccurate or incomplete personal data.</p>
+                <div>
+                    <label style="display: block; margin: 10px 0;">What information needs to be corrected?</label>
+                    <textarea id="correctionDetails" style="width: 100%; height: 100px; padding: 10px; border: 1px solid #ddd; border-radius: 5px;" placeholder="Describe what information is incorrect and what it should be..."></textarea>
+                </div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn btn-warning" onclick="submitDataRequest('rectification')">Submit Correction</button>
+                    <button class="btn btn-secondary" onclick="closeDataRequestModal()">Cancel</button>
+                </div>
+            `);
+        }
+        
+        async function requestDataDeletion() {
+            showDataRequestModal('erasure', 'Data Deletion Request', `
+                <div style="background: #fff3cd; padding: 15px; border-radius: 5px; border-left: 4px solid #ffc107; margin-bottom: 20px;">
+                    <strong>⚠️ Warning:</strong> This will permanently delete your account and all associated data. This action cannot be undone.
+                </div>
+                <p>You have the right to request deletion of your personal data under certain circumstances:</p>
+                <ul>
+                    <li>The data is no longer necessary for the original purpose</li>
+                    <li>You withdraw consent and there's no other legal basis</li>
+                    <li>The data has been unlawfully processed</li>
+                    <li>Deletion is required for legal compliance</li>
+                </ul>
+                <div>
+                    <label style="display: block; margin: 10px 0;">Reason for deletion request:</label>
+                    <select id="deletionReason" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                        <option value="">Select a reason...</option>
+                        <option value="no_longer_needed">Data no longer needed</option>
+                        <option value="withdraw_consent">Withdrawing consent</option>
+                        <option value="unlawful_processing">Unlawful processing</option>
+                        <option value="legal_compliance">Legal compliance requirement</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display: block; margin: 10px 0;">Additional details:</label>
+                    <textarea id="deletionDetails" style="width: 100%; height: 80px; padding: 10px; border: 1px solid #ddd; border-radius: 5px;" placeholder="Please provide any additional details..."></textarea>
+                </div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn btn-danger" onclick="submitDataRequest('erasure')">Delete My Data</button>
+                    <button class="btn btn-secondary" onclick="closeDataRequestModal()">Cancel</button>
+                </div>
+            `);
+        }
+        
+        function showDataRequestModal(type, title, content) {
+            document.getElementById('requestModalTitle').textContent = title;
+            document.getElementById('requestModalContent').innerHTML = content;
+            document.getElementById('dataRequestModal').style.display = 'block';
+        }
+        
+        function closeDataRequestModal() {
+            document.getElementById('dataRequestModal').style.display = 'none';
+        }
+        
+        async function submitDataRequest(type) {
+            let additionalData = {};
+            
+            if (type === 'rectification') {
+                additionalData.details = document.getElementById('correctionDetails').value;
+            } else if (type === 'erasure') {
+                additionalData.reason = document.getElementById('deletionReason').value;
+                additionalData.details = document.getElementById('deletionDetails').value;
+                
+                if (!additionalData.reason) {
+                    showNotification('Please select a reason for deletion', 'warning');
+                    return;
+                }
+            }
+            
+            try {
+                const response = await fetch('/api/gdpr/data-request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        request_type: type,
+                        additional_data: additionalData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification(`${type} request submitted successfully`, 'success');
+                    closeDataRequestModal();
+                    loadConsentData();
+                } else {
+                    showNotification(result.error || `Failed to submit ${type} request`, 'error');
+                }
+            } catch (error) {
+                showNotification(`Error submitting ${type} request: ` + error.message, 'error');
+            }
+        }
+        
+        function viewConsentDetails(consentId) {
+            const consent = consentData.consents.find(c => c.id === consentId);
+            if (!consent) return;
+            
+            const modalContent = `
+                <div style="margin: 20px 0;">
+                    <h3>Consent Information</h3>
+                    <p><strong>Purpose:</strong> ${consent.purpose}</p>
+                    <p><strong>Status:</strong> <span class="consent-status status-${consent.status}">${consent.status}</span></p>
+                    <p><strong>Data Categories:</strong></p>
+                    <ul class="purpose-list">
+                        ${consent.data_categories.map(cat => `<li class="purpose-item">${cat.replace('_', ' ').toUpperCase()}</li>`).join('')}
+                    </ul>
+                    
+                    <div class="legal-basis">
+                        <strong>Legal Basis:</strong> ${getLegalBasisDescription(consent.legal_basis)}
+                    </div>
+                    
+                    <div class="retention-info">
+                        <strong>Data Retention:</strong> ${getRetentionDescription(consent.data_categories)}
+                    </div>
+                    
+                    ${consent.granted_at ? `<p><strong>Granted:</strong> ${new Date(consent.granted_at).toLocaleString()}</p>` : ''}
+                    ${consent.withdrawn_at ? `<p><strong>Withdrawn:</strong> ${new Date(consent.withdrawn_at).toLocaleString()}</p>` : ''}
+                    ${consent.expires_at ? `<p><strong>Expires:</strong> ${new Date(consent.expires_at).toLocaleString()}</p>` : ''}
+                </div>
+            `;
+            
+            document.getElementById('modalTitle').textContent = 'Consent Details';
+            document.getElementById('modalContent').innerHTML = modalContent;
+            document.getElementById('consentModal').style.display = 'block';
+        }
+        
+        function closeModal() {
+            document.getElementById('consentModal').style.display = 'none';
+        }
+        
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Close modals when clicking outside
+        window.onclick = function(event) {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                if (event.target === modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

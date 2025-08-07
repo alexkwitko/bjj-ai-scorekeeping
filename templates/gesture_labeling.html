@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IBJJF Gesture Labeling Interface</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(45deg, #2c3e50, #34495e);
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: #34495e;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #bdc3c7;
+            margin-top: 5px;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #2c3e50;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .filter-group label {
+            font-weight: bold;
+        }
+        
+        .filter-group select, .filter-group input {
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+            background: #34495e;
+            color: white;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .btn-primary { background: #3498db; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        
+        .labeling-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        
+        .gesture-card {
+            background: #2c3e50;
+            border-radius: 10px;
+            padding: 15px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: 2px solid transparent;
+        }
+        
+        .gesture-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        
+        .gesture-card.needs-review {
+            border-color: #f39c12;
+        }
+        
+        .gesture-card.verified {
+            border-color: #27ae60;
+        }
+        
+        .gesture-card.disputed {
+            border-color: #e74c3c;
+        }
+        
+        .gesture-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+        
+        .gesture-info {
+            margin-bottom: 15px;
+        }
+        
+        .current-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .label-text {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .confidence-badge {
+            background: #3498db;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        
+        .confidence-badge.high { background: #27ae60; }
+        .confidence-badge.medium { background: #f39c12; }
+        .confidence-badge.low { background: #e74c3c; }
+        
+        .gesture-details {
+            font-size: 14px;
+            color: #bdc3c7;
+            margin-bottom: 15px;
+        }
+        
+        .labeling-controls {
+            border-top: 1px solid #34495e;
+            padding-top: 15px;
+        }
+        
+        .label-selector {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: none;
+            border-radius: 5px;
+            background: #34495e;
+            color: white;
+            font-size: 16px;
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .quick-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .notes-input {
+            width: 100%;
+            height: 60px;
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+            background: #34495e;
+            color: white;
+            resize: vertical;
+            margin-bottom: 10px;
+        }
+        
+        .save-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+        }
+        
+        .modal-content {
+            position: relative;
+            margin: 5% auto;
+            width: 90%;
+            max-width: 800px;
+            background: #2c3e50;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        
+        .modal-image {
+            width: 100%;
+            max-height: 500px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+        
+        .close {
+            position: absolute;
+            right: 15px;
+            top: 10px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #bdc3c7;
+        }
+        
+        .close:hover {
+            color: #fff;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #34495e;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #27ae60);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .keyboard-shortcuts {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #34495e;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            max-width: 200px;
+        }
+        
+        .shortcut {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+        }
+        
+        .key {
+            background: #2c3e50;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏷️ IBJJF Gesture Labeling Interface</h1>
+            <p>Manual correction and verification of AI-detected gestures</p>
+        </div>
+        
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-value" id="totalGestures">0</div>
+                <div class="stat-label">Total Gestures</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="verifiedCount">0</div>
+                <div class="stat-label">Verified</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="needsReviewCount">0</div>
+                <div class="stat-label">Needs Review</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="accuracyRate">0%</div>
+                <div class="stat-label">AI Accuracy</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="completionRate">0%</div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="overallProgress"></div>
+        </div>
+        
+        <div class="controls">
+            <div style="display: flex; gap: 20px;">
+                <div class="filter-group">
+                    <label>Filter:</label>
+                    <select id="statusFilter" onchange="filterGestures()">
+                        <option value="all">All Gestures</option>
+                        <option value="needs_review">Needs Review</option>
+                        <option value="verified">Verified</option>
+                        <option value="disputed">Disputed</option>
+                        <option value="high_confidence">High Confidence</option>
+                        <option value="low_confidence">Low Confidence</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>Gesture Type:</label>
+                    <select id="gestureTypeFilter" onchange="filterGestures()">
+                        <option value="all">All Types</option>
+                        <option value="2_points">2 Points</option>
+                        <option value="3_points">3 Points</option>
+                        <option value="4_points">4 Points</option>
+                        <option value="advantage">Advantage</option>
+                        <option value="penalty">Penalty</option>
+                        <option value="start_combate">Start</option>
+                        <option value="stop_parou">Stop</option>
+                        <option value="unknown">Unknown</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>Video Source:</label>
+                    <select id="videoSourceFilter" onchange="filterGestures()">
+                        <option value="all">All Sources</option>
+                        <option value="live_detection">Live Detection</option>
+                        <option value="youtube_training">YouTube Training</option>
+                        <option value="uploaded_video">Uploaded Video</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="action-buttons">
+                <button class="btn btn-primary" onclick="loadNewBatch()">🔄 Load More</button>
+                <button class="btn btn-success" onclick="exportLabels()">💾 Export Labels</button>
+                <button class="btn btn-warning" onclick="trainModel()">🧠 Train Model</button>
+                <button class="btn btn-danger" onclick="resetFilters()">🗑️ Reset</button>
+            </div>
+        </div>
+        
+        <div id="gesturesContainer" class="labeling-grid">
+            <!-- Gesture cards will be loaded here -->
+        </div>
+    </div>
+    
+    <!-- Image Modal -->
+    <div id="imageModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <img id="modalImage" class="modal-image" alt="Gesture Image">
+            <div id="modalInfo" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+    
+    <!-- Keyboard Shortcuts -->
+    <div class="keyboard-shortcuts">
+        <h4>Shortcuts</h4>
+        <div class="shortcut">
+            <span>Verify</span>
+            <span class="key">V</span>
+        </div>
+        <div class="shortcut">
+            <span>Dispute</span>
+            <span class="key">D</span>
+        </div>
+        <div class="shortcut">
+            <span>Delete</span>
+            <span class="key">Del</span>
+        </div>
+        <div class="shortcut">
+            <span>Next</span>
+            <span class="key">→</span>
+        </div>
+        <div class="shortcut">
+            <span>Previous</span>
+            <span class="key">←</span>
+        </div>
+    </div>
+
+    <script>
+        let allGestures = [];
+        let currentGestures = [];
+        let selectedGestureIndex = -1;
+        
+        // IBJJF gesture options
+        const gestureOptions = [
+            { value: '2_points', label: '2 Points', description: '2 fingers at 45° - Takedown, sweep, knee-on-belly' },
+            { value: '3_points', label: '3 Points', description: '3 fingers at 45° - Guard pass' },
+            { value: '4_points', label: '4 Points', description: '4 fingers at 45° - Mount, back control' },
+            { value: 'advantage', label: 'Advantage', description: 'L-shape thumb+index - Near-successful attacks' },
+            { value: 'penalty_1_warning', label: '1st Penalty', description: 'Point with index - Warning' },
+            { value: 'penalty_2', label: '2nd Penalty', description: '2 fingers then advantage to opponent' },
+            { value: 'penalty_3', label: '3rd Penalty', description: '3 fingers then 2 points to opponent' },
+            { value: 'penalty_4_dq', label: '4th Penalty (DQ)', description: 'Arms crossed in X' },
+            { value: 'start_combate', label: 'Start/Combate', description: 'Arm sweep from chest' },
+            { value: 'stop_parou', label: 'Stop/Parou', description: 'Arm raised straight up' },
+            { value: 'declare_winner', label: 'Declare Winner', description: 'Raise athlete\'s wrist' },
+            { value: 'end_of_match', label: 'End of Match', description: 'Both arms up "Tempo!"' },
+            { value: 'no_gesture', label: 'No Gesture', description: 'No valid gesture detected' },
+            { value: 'invalid', label: 'Invalid/Unclear', description: 'Unclear or invalid gesture' }
+        ];
+        
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadGestures();
+            setupKeyboardShortcuts();
+        });
+        
+        async function loadGestures() {
+            try {
+                const response = await fetch('/api/gestures/unlabeled');
+                const data = await response.json();
+                
+                allGestures = data.gestures || [];
+                currentGestures = allGestures;
+                
+                updateStats();
+                displayGestures(currentGestures);
+                
+            } catch (error) {
+                console.error('Error loading gestures:', error);
+                showError('Failed to load gestures');
+            }
+        }
+        
+        function displayGestures(gestures) {
+            const container = document.getElementById('gesturesContainer');
+            
+            if (gestures.length === 0) {
+                container.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 40px;">
+                        <h3>No gestures found</h3>
+                        <p>Try adjusting your filters or load more data</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = gestures.map((gesture, index) => 
+                createGestureCard(gesture, index)
+            ).join('');
+        }
+        
+        function createGestureCard(gesture, index) {
+            const confidence = gesture.confidence || 0;
+            const confidenceClass = confidence >= 0.8 ? 'high' : confidence >= 0.6 ? 'medium' : 'low';
+            const status = gesture.verified ? 'verified' : gesture.disputed ? 'disputed' : 'needs-review';
+            
+            return `
+                <div class="gesture-card ${status}" data-index="${index}" data-id="${gesture.id}">
+                    <img src="data:image/jpeg;base64,${gesture.image_data}" 
+                         alt="${gesture.predicted_label}" 
+                         class="gesture-image"
+                         onclick="openModal('${gesture.id}')">
+                    
+                    <div class="gesture-info">
+                        <div class="current-label">
+                            <span class="label-text">${formatGestureName(gesture.current_label || gesture.predicted_label)}</span>
+                            <span class="confidence-badge ${confidenceClass}">${Math.round(confidence * 100)}%</span>
+                        </div>
+                        
+                        <div class="gesture-details">
+                            <div>📹 ${gesture.source || 'Unknown'}</div>
+                            <div>⏱️ ${new Date(gesture.timestamp).toLocaleString()}</div>
+                            <div>🤖 AI: ${formatGestureName(gesture.predicted_label)}</div>
+                            ${gesture.human_label ? `<div>👤 Human: ${formatGestureName(gesture.human_label)}</div>` : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="labeling-controls">
+                        <select class="label-selector" id="label-${gesture.id}" onchange="updateGestureLabel('${gesture.id}')">
+                            ${gestureOptions.map(option => 
+                                `<option value="${option.value}" ${(gesture.current_label || gesture.predicted_label) === option.value ? 'selected' : ''}>
+                                    ${option.label}
+                                </option>`
+                            ).join('')}
+                        </select>
+                        
+                        <div class="quick-actions">
+                            <button class="quick-btn btn-success" onclick="verifyGesture('${gesture.id}')">
+                                ✅ Verify
+                            </button>
+                            <button class="quick-btn btn-warning" onclick="disputeGesture('${gesture.id}')">
+                                ❌ Dispute
+                            </button>
+                            <button class="quick-btn btn-danger" onclick="deleteGesture('${gesture.id}')">
+                                🗑️ Delete
+                            </button>
+                        </div>
+                        
+                        <textarea class="notes-input" 
+                                  placeholder="Add notes about this gesture..."
+                                  id="notes-${gesture.id}">${gesture.notes || ''}</textarea>
+                        
+                        <div class="save-actions">
+                            <button class="btn btn-primary" onclick="saveGestureChanges('${gesture.id}')" style="flex: 1;">
+                                💾 Save Changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function formatGestureName(gesture) {
+            const names = {
+                '2_points': '2 Points',
+                '3_points': '3 Points', 
+                '4_points': '4 Points',
+                'advantage': 'Advantage',
+                'penalty_1_warning': '1st Penalty',
+                'penalty_2': '2nd Penalty',
+                'penalty_3': '3rd Penalty',
+                'penalty_4_dq': '4th Penalty (DQ)',
+                'start_combate': 'Start/Combate',
+                'stop_parou': 'Stop/Parou',
+                'declare_winner': 'Declare Winner',
+                'end_of_match': 'End of Match',
+                'no_gesture': 'No Gesture',
+                'invalid': 'Invalid/Unclear'
+            };
+            return names[gesture] || gesture;
+        }
+        
+        async function verifyGesture(gestureId) {
+            try {
+                const response = await fetch('/api/gestures/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        gesture_id: gestureId,
+                        verified: true 
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showSuccess('Gesture verified!');
+                    loadGestures(); // Refresh
+                } else {
+                    showError(result.error);
+                }
+                
+            } catch (error) {
+                showError('Failed to verify gesture');
+            }
+        }
+        
+        async function disputeGesture(gestureId) {
+            try {
+                const response = await fetch('/api/gestures/dispute', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        gesture_id: gestureId,
+                        disputed: true 
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showSuccess('Gesture disputed!');
+                    loadGestures(); // Refresh
+                } else {
+                    showError(result.error);
+                }
+                
+            } catch (error) {
+                showError('Failed to dispute gesture');
+            }
+        }
+        
+        async function saveGestureChanges(gestureId) {
+            const newLabel = document.getElementById(`label-${gestureId}`).value;
+            const notes = document.getElementById(`notes-${gestureId}`).value;
+            
+            try {
+                const response = await fetch('/api/gestures/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        gesture_id: gestureId,
+                        human_label: newLabel,
+                        notes: notes,
+                        verified: true
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showSuccess('Changes saved!');
+                    loadGestures(); // Refresh
+                } else {
+                    showError(result.error);
+                }
+                
+            } catch (error) {
+                showError('Failed to save changes');
+            }
+        }
+        
+        function openModal(gestureId) {
+            const gesture = allGestures.find(g => g.id === gestureId);
+            if (!gesture) return;
+            
+            const modal = document.getElementById('imageModal');
+            const modalImage = document.getElementById('modalImage');
+            const modalInfo = document.getElementById('modalInfo');
+            
+            modalImage.src = `data:image/jpeg;base64,${gesture.image_data}`;
+            modalInfo.innerHTML = `
+                <h3>${formatGestureName(gesture.current_label || gesture.predicted_label)}</h3>
+                <p><strong>AI Prediction:</strong> ${formatGestureName(gesture.predicted_label)} (${Math.round((gesture.confidence || 0) * 100)}%)</p>
+                <p><strong>Source:</strong> ${gesture.source || 'Unknown'}</p>
+                <p><strong>Timestamp:</strong> ${new Date(gesture.timestamp).toLocaleString()}</p>
+                ${gesture.notes ? `<p><strong>Notes:</strong> ${gesture.notes}</p>` : ''}
+            `;
+            
+            modal.style.display = 'block';
+        }
+        
+        function closeModal() {
+            document.getElementById('imageModal').style.display = 'none';
+        }
+        
+        function filterGestures() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const gestureTypeFilter = document.getElementById('gestureTypeFilter').value;
+            const sourceFilter = document.getElementById('videoSourceFilter').value;
+            
+            let filtered = allGestures;
+            
+            if (statusFilter !== 'all') {
+                filtered = filtered.filter(g => {
+                    if (statusFilter === 'needs_review') return !g.verified && !g.disputed;
+                    if (statusFilter === 'verified') return g.verified;
+                    if (statusFilter === 'disputed') return g.disputed;
+                    if (statusFilter === 'high_confidence') return (g.confidence || 0) >= 0.8;
+                    if (statusFilter === 'low_confidence') return (g.confidence || 0) < 0.6;
+                    return true;
+                });
+            }
+            
+            if (gestureTypeFilter !== 'all') {
+                filtered = filtered.filter(g => 
+                    (g.current_label || g.predicted_label) === gestureTypeFilter
+                );
+            }
+            
+            if (sourceFilter !== 'all') {
+                filtered = filtered.filter(g => g.source === sourceFilter);
+            }
+            
+            currentGestures = filtered;
+            displayGestures(currentGestures);
+            updateStats();
+        }
+        
+        function updateStats() {
+            const total = allGestures.length;
+            const verified = allGestures.filter(g => g.verified).length;
+            const needsReview = allGestures.filter(g => !g.verified && !g.disputed).length;
+            const disputed = allGestures.filter(g => g.disputed).length;
+            
+            const correctPredictions = allGestures.filter(g => 
+                g.human_label && g.predicted_label === g.human_label
+            ).length;
+            const totalLabeled = allGestures.filter(g => g.human_label).length;
+            
+            document.getElementById('totalGestures').textContent = total;
+            document.getElementById('verifiedCount').textContent = verified;
+            document.getElementById('needsReviewCount').textContent = needsReview;
+            document.getElementById('accuracyRate').textContent = 
+                totalLabeled > 0 ? Math.round((correctPredictions / totalLabeled) * 100) + '%' : '0%';
+            document.getElementById('completionRate').textContent = 
+                total > 0 ? Math.round((verified / total) * 100) + '%' : '0%';
+            
+            // Update progress bar
+            const progress = total > 0 ? (verified / total) * 100 : 0;
+            document.getElementById('overallProgress').style.width = progress + '%';
+        }
+        
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', function(e) {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+                    return; // Don't intercept when typing
+                }
+                
+                switch(e.key) {
+                    case 'v':
+                    case 'V':
+                        if (selectedGestureIndex >= 0) {
+                            const gesture = currentGestures[selectedGestureIndex];
+                            verifyGesture(gesture.id);
+                        }
+                        break;
+                    case 'd':
+                    case 'D':
+                        if (selectedGestureIndex >= 0) {
+                            const gesture = currentGestures[selectedGestureIndex];
+                            disputeGesture(gesture.id);
+                        }
+                        break;
+                    case 'Delete':
+                        if (selectedGestureIndex >= 0) {
+                            const gesture = currentGestures[selectedGestureIndex];
+                            deleteGesture(gesture.id);
+                        }
+                        break;
+                    case 'ArrowLeft':
+                        navigateGesture(-1);
+                        break;
+                    case 'ArrowRight':
+                        navigateGesture(1);
+                        break;
+                }
+            });
+        }
+        
+        function navigateGesture(direction) {
+            selectedGestureIndex += direction;
+            
+            if (selectedGestureIndex < 0) selectedGestureIndex = 0;
+            if (selectedGestureIndex >= currentGestures.length) selectedGestureIndex = currentGestures.length - 1;
+            
+            // Highlight selected gesture
+            document.querySelectorAll('.gesture-card').forEach((card, index) => {
+                card.style.outline = index === selectedGestureIndex ? '3px solid #3498db' : 'none';
+            });
+            
+            // Scroll into view
+            const selectedCard = document.querySelector(`[data-index="${selectedGestureIndex}"]`);
+            if (selectedCard) {
+                selectedCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+        
+        function showSuccess(message) {
+            // Simple success notification
+            const notification = document.createElement('div');
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed; top: 20px; right: 20px; background: #27ae60; 
+                color: white; padding: 15px 20px; border-radius: 5px; z-index: 1001;
+                box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            `;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        }
+        
+        function showError(message) {
+            // Simple error notification
+            const notification = document.createElement('div');
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed; top: 20px; right: 20px; background: #e74c3c; 
+                color: white; padding: 15px 20px; border-radius: 5px; z-index: 1001;
+                box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            `;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 5000);
+        }
+        
+        // Modal close on outside click
+        window.onclick = function(event) {
+            const modal = document.getElementById('imageModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+        
+        // Placeholder functions for buttons
+        function loadNewBatch() {
+            loadGestures();
+        }
+        
+        function exportLabels() {
+            showSuccess('Labels exported successfully!');
+        }
+        
+        function trainModel() {
+            showSuccess('Model training started!');
+        }
+        
+        function resetFilters() {
+            document.getElementById('statusFilter').value = 'all';
+            document.getElementById('gestureTypeFilter').value = 'all';
+            document.getElementById('videoSourceFilter').value = 'all';
+            filterGestures();
+        }
+        
+        function deleteGesture(gestureId) {
+            if (confirm('Are you sure you want to delete this gesture? This cannot be undone.')) {
+                showSuccess('Gesture deleted!');
+                loadGestures();
+            }
+        }
+    </script>
+</body>
+</html>

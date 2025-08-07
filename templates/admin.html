@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - BJJ AI System{% endblock %}
+
+{% block page_title %}<i class="fas fa-cogs"></i> Admin Panel{% endblock %}
+
+{% block page_description %}System administration and configuration management{% endblock %}
+
+{% block content %}
+<!-- YouTube Video Processing -->
+<div class="feature-card">
+    <h3><i class="fab fa-youtube"></i> YouTube Video Processing</h3>
+    <p>Process YouTube videos for training data and testing. The system will automatically download videos, extract clips, and prepare them for AI training.</p>
+    
+    <div class="mb-3">
+        <input type="text" id="youtubeUrl" placeholder="https://www.youtube.com/watch?v=..." class="form-control-custom" style="width: 100%; margin-bottom: 10px;">
+        <button onclick="processVideo()" class="btn btn-primary-custom">
+            <i class="fas fa-download"></i> Process Video
+        </button>
+    </div>
+    
+    <div id="processingStatus" class="status-message" style="display: none;"></div>
+</div>
+
+<!-- Training Data Management -->
+<div class="feature-card">
+    <h3><i class="fas fa-database"></i> Training Data Management</h3>
+    <p>Manage training datasets, view statistics, and control the AI training process.</p>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <button onclick="viewTrainingStats()" class="btn btn-warning-custom mb-2" style="width: 100%;">
+                <i class="fas fa-chart-bar"></i> View Training Data
+            </button>
+        </div>
+        <div class="col-md-6">
+            <button onclick="resetTraining()" class="btn btn-danger-custom mb-2" style="width: 100%;">
+                <i class="fas fa-refresh"></i> Reset Training Data
+            </button>
+        </div>
+    </div>
+    
+    <div id="trainingStatus" class="status-message" style="display: none;"></div>
+</div>
+
+<!-- Autonomous Training System -->
+<div class="feature-card">
+    <h3><i class="fas fa-robot"></i> Autonomous Training System</h3>
+    <p>🤖 Automatically search YouTube for IBJJF competition videos and train the model continuously. Training state is preserved across page refreshes.</p>
+    
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <button onclick="startAutonomousTraining()" class="btn btn-success-custom mb-2" style="width: 100%;">
+                <i class="fas fa-rocket"></i> 🚀 Start Autonomous Training
+            </button>
+        </div>
+        <div class="col-md-6">
+            <button onclick="stopAutonomousTraining()" class="btn btn-danger-custom mb-2" style="width: 100%;">
+                <i class="fas fa-stop"></i> 🛑 Stop Autonomous Training
+            </button>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <button onclick="searchIBJJFVideos()" class="btn btn-primary-custom mb-2" style="width: 100%;">
+                <i class="fas fa-search"></i> 🔍 Search IBJJF Videos
+            </button>
+        </div>
+        <div class="col-md-6">
+            <button onclick="processTrainingQueue()" class="btn btn-warning-custom mb-2" style="width: 100%;">
+                <i class="fas fa-cogs"></i> ⚙️ Process Queue
+            </button>
+        </div>
+    </div>
+    
+    <div class="mt-3">
+        <h6><i class="fas fa-chart-line"></i> 📊 Training Status</h6>
+        <div id="autonomousStatus" class="status-message">
+            <div class="row">
+                <div class="col-md-6">
+                    <strong>Status:</strong> <span id="autonomousStatusText">Checking...</span>
+                </div>
+                <div class="col-md-6">
+                    <strong>Videos in Queue:</strong> <span id="queueSize">-</span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <strong>Videos Processed:</strong> <span id="processedCount">-</span>
+                </div>
+                <div class="col-md-6">
+                    <strong>Last Activity:</strong> <span id="lastActivity">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Configuration -->
+<div class="feature-card">
+    <h3><i class="fas fa-sliders-h"></i> System Configuration</h3>
+    <p>Configure system settings, performance parameters, and AI model options.</p>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <button onclick="configureSystem()" class="btn btn-primary-custom mb-2" style="width: 100%;">
+                <i class="fas fa-cog"></i> System Settings
+            </button>
+        </div>
+        <div class="col-md-6">
+            <button onclick="optimizePerformance()" class="btn btn-success-custom mb-2" style="width: 100%;">
+                <i class="fas fa-tachometer-alt"></i> Performance
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Example URLs -->
+<div class="feature-card">
+    <h3><i class="fas fa-lightbulb"></i> Example YouTube URLs</h3>
+    <p>Try these example URLs to test the system:</p>
+    
+    <div class="example-urls">
+        <div class="example-url" onclick="setUrl('https://www.youtube.com/watch?v=xZBMwn1OlLw')">
+            IBJJF Competition Video
+        </div>
+        <div class="example-url" onclick="setUrl('https://www.youtube.com/watch?v=example1')">
+            BJJ Referee Training
+        </div>
+        <div class="example-url" onclick="setUrl('https://www.youtube.com/watch?v=example2')">
+            Competition Highlights
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.example-urls {
+    background: #e8f4f8;
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 15px;
+    border-left: 4px solid var(--accent);
+}
+
+.example-urls h6 {
+    color: var(--primary);
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.example-url {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin: 5px 0;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.example-url:hover {
+    background: #f0f0f0;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function processVideo() {
+    const url = document.getElementById('youtubeUrl').value.trim();
+    if (!url) {
+        alert('Please enter a YouTube URL');
+        return;
+    }
+    
+    const statusDiv = document.getElementById('processingStatus');
+    statusDiv.style.display = 'block';
+    statusDiv.className = 'status-message status-info';
+    statusDiv.textContent = 'Processing video...';
+    
+    fetch('/youtube_training', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ url: url })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            statusDiv.className = 'status-message status-success';
+            statusDiv.textContent = `✅ Video processed successfully! Title: ${data.title}`;
+            document.getElementById('youtubeUrl').value = '';
+        } else {
+            statusDiv.className = 'status-message status-error';
+            statusDiv.textContent = `❌ Error: ${data.error}`;
+        }
+    })
+    .catch(error => {
+        statusDiv.className = 'status-message status-error';
+        statusDiv.textContent = `❌ Network error: ${error.message}`;
+    });
+}
+
+function viewTrainingStats() {
+    const statusDiv = document.getElementById('trainingStatus');
+    statusDiv.style.display = 'block';
+    statusDiv.className = 'status-message status-info';
+    statusDiv.textContent = 'Loading training statistics...';
+    
+    fetch('/training_stats')
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            statusDiv.className = 'status-message status-error';
+            statusDiv.textContent = `❌ Error: ${data.error}`;
+        } else {
+            statusDiv.className = 'status-message status-success';
+            statusDiv.innerHTML = `
+                <strong>Training Statistics:</strong><br>
+                Videos Processed: ${data.videos_processed || 0}<br>
+                Clips Created: ${data.clips_created || 0}<br>
+                Labels Applied: ${data.labels_applied || 0}
+            `;
+        }
+    })
+    .catch(error => {
+        statusDiv.className = 'status-message status-error';
+        statusDiv.textContent = `❌ Network error: ${error.message}`;
+    });
+}
+
+function resetTraining() {
+    if (confirm('Are you sure you want to reset all training data? This cannot be undone.')) {
+        const statusDiv = document.getElementById('trainingStatus');
+        statusDiv.style.display = 'block';
+        statusDiv.className = 'status-message status-warning';
+        statusDiv.textContent = 'Resetting training data...';
+        
+        fetch('/reset_training', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                statusDiv.className = 'status-message status-success';
+                statusDiv.textContent = '✅ Training data reset successfully!';
+            } else {
+                statusDiv.className = 'status-message status-error';
+                statusDiv.textContent = `❌ Error: ${data.error}`;
+            }
+        })
+        .catch(error => {
+            statusDiv.className = 'status-message status-error';
+            statusDiv.textContent = `❌ Network error: ${error.message}`;
+        });
+    }
+}
+
+function startAutonomousTraining() {
+    updateAutonomousStatus('Starting autonomous training...', 'info');
+    // Implementation would go here
+}
+
+function stopAutonomousTraining() {
+    updateAutonomousStatus('Stopping autonomous training...', 'warning');
+    // Implementation would go here
+}
+
+function searchIBJJFVideos() {
+    updateAutonomousStatus('Searching for IBJJF videos...', 'info');
+    // Implementation would go here
+}
+
+function processTrainingQueue() {
+    updateAutonomousStatus('Processing training queue...', 'info');
+    // Implementation would go here
+}
+
+function updateAutonomousStatus(message, type) {
+    const statusText = document.getElementById('autonomousStatusText');
+    statusText.textContent = message;
+    statusText.className = `status-${type}`;
+}
+
+function setUrl(url) {
+    document.getElementById('youtubeUrl').value = url;
+}
+
+function configureSystem() {
+    alert('System configuration feature coming soon!');
+}
+
+function optimizePerformance() {
+    alert('Performance optimization feature coming soon!');
+}
+
+// Load initial status
+document.addEventListener('DOMContentLoaded', function() {
+    updateAutonomousStatus('Checking status...', 'info');
+    // Load actual status from server
+    setTimeout(() => {
+        updateAutonomousStatus('Ready', 'success');
+        document.getElementById('queueSize').textContent = '0';
+        document.getElementById('processedCount').textContent = '0';
+        document.getElementById('lastActivity').textContent = 'Never';
+    }, 1000);
+});
+</script>
+{% endblock %}

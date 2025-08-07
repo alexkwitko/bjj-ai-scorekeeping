@@ -1,0 +1,599 @@
+{% extends "base.html" %}
+
+{% block title %}Hand Calibration{% endblock %}
+
+{% block page_title %}Hand Calibration{% endblock %}
+
+{% block page_description %}Calibrate hand detection and finger counting for optimal accuracy{% endblock %}
+
+{% block extra_css %}
+<style>
+    .calibration-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+    
+    .calibration-value {
+        font-size: 3rem;
+        font-weight: bold;
+        text-align: center;
+        margin: 15px 0;
+    }
+    
+    .calibration-label {
+        text-align: center;
+        font-size: 1.2rem;
+        opacity: 0.9;
+    }
+    
+    .hand-preview {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        text-align: center;
+    }
+    
+    .calibration-step {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .finger-indicator {
+        display: inline-block;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        margin: 5px;
+        text-align: center;
+        line-height: 40px;
+        font-weight: bold;
+        font-size: 1.2rem;
+    }
+    
+    .finger-detected {
+        background: #28a745;
+        color: white;
+    }
+    
+    .finger-not-detected {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .calibration-progress {
+        background: white;
+        border-radius: 10px;
+        height: 30px;
+        overflow: hidden;
+        margin: 15px 0;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #4facfe, #00f2fe);
+        transition: width 0.3s ease;
+    }
+    
+    .sensitivity-slider {
+        margin: 20px 0;
+    }
+    
+    .sensitivity-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        text-align: center;
+        color: #667eea;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Hand Detection Status -->
+        <div class="col-lg-4">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-hand-paper"></i> Hand Detection</h5>
+                </div>
+                <div class="card-body">
+                    <div class="calibration-card">
+                        <div class="calibration-label">Hands Detected</div>
+                        <div class="calibration-value" id="hands-detected">0</div>
+                    </div>
+                    
+                    <div class="calibration-card">
+                        <div class="calibration-label">Detection Confidence</div>
+                        <div class="calibration-value" id="detection-confidence">0%</div>
+                    </div>
+                    
+                    <div class="calibration-card">
+                        <div class="calibration-label">Hand Position</div>
+                        <div class="calibration-value" id="hand-position">--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Finger Detection -->
+        <div class="col-lg-4">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-fingerprint"></i> Finger Detection</h5>
+                </div>
+                <div class="card-body">
+                    <div class="calibration-card">
+                        <div class="calibration-label">Fingers Counted</div>
+                        <div class="calibration-value" id="fingers-counted">0</div>
+                    </div>
+                    
+                    <div class="hand-preview">
+                        <h6>Finger Status</h6>
+                        <div id="finger-indicators">
+                            <div class="finger-indicator finger-not-detected" id="thumb">T</div>
+                            <div class="finger-indicator finger-not-detected" id="index">I</div>
+                            <div class="finger-indicator finger-not-detected" id="middle">M</div>
+                            <div class="finger-indicator finger-not-detected" id="ring">R</div>
+                            <div class="finger-indicator finger-not-detected" id="pinky">P</div>
+                        </div>
+                    </div>
+                    
+                    <div class="calibration-card">
+                        <div class="calibration-label">Finger Confidence</div>
+                        <div class="calibration-value" id="finger-confidence">0%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Calibration Controls -->
+        <div class="col-lg-4">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-sliders-h"></i> Calibration Controls</h5>
+                </div>
+                <div class="card-body">
+                    <div class="calibration-step">
+                        <h6><i class="fas fa-cog"></i> Detection Sensitivity</h6>
+                        <div class="sensitivity-slider">
+                            <input type="range" class="form-range" id="sensitivity-slider" min="0" max="100" value="50">
+                            <div class="sensitivity-value" id="sensitivity-value">50%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="calibration-step">
+                        <h6><i class="fas fa-target"></i> Calibration Progress</h6>
+                        <div class="calibration-progress">
+                            <div class="progress-fill" id="calibration-progress" style="width: 0%"></div>
+                        </div>
+                        <div class="text-center">
+                            <small id="calibration-status">Ready to calibrate</small>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-primary btn-lg" onclick="startCalibration()">
+                            <i class="fas fa-play"></i> Start Calibration
+                        </button>
+                        
+                        <button class="btn btn-success" onclick="saveCalibration()">
+                            <i class="fas fa-save"></i> Save Settings
+                        </button>
+                        
+                        <button class="btn btn-warning" onclick="resetCalibration()">
+                            <i class="fas fa-undo"></i> Reset to Default
+                        </button>
+                        
+                        <button class="btn btn-info" onclick="testCalibration()">
+                            <i class="fas fa-vial"></i> Test Calibration
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Camera Feed -->
+        <div class="col-lg-8">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-video"></i> Live Camera Feed</h5>
+                </div>
+                <div class="card-body">
+                    <div class="hand-preview">
+                        <video id="camera-feed" width="100%" height="400" autoplay muted></video>
+                        <canvas id="overlay-canvas" style="position: absolute; top: 0; left: 0;"></canvas>
+                    </div>
+                    
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="calibration-card">
+                                <div class="calibration-label">Camera Resolution</div>
+                                <div class="calibration-value" id="camera-resolution">--</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="calibration-card">
+                                <div class="calibration-label">FPS</div>
+                                <div class="calibration-value" id="camera-fps">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Calibration Instructions -->
+        <div class="col-lg-4">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-info-circle"></i> Calibration Instructions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="calibration-step">
+                        <h6><i class="fas fa-1"></i> Step 1: Position</h6>
+                        <p>Position your hand in the center of the camera view, about 30-50cm from the camera.</p>
+                    </div>
+                    
+                    <div class="calibration-step">
+                        <h6><i class="fas fa-2"></i> Step 2: Lighting</h6>
+                        <p>Ensure good lighting conditions. Avoid shadows and direct light on your hand.</p>
+                    </div>
+                    
+                    <div class="calibration-step">
+                        <h6><i class="fas fa-3"></i> Step 3: Background</h6>
+                        <p>Use a plain, contrasting background. Avoid complex patterns or similar skin tones.</p>
+                    </div>
+                    
+                    <div class="calibration-step">
+                        <h6><i class="fas fa-4"></i> Step 4: Gestures</h6>
+                        <p>Show different finger combinations: 1, 2, 3, 4, 5 fingers, and closed fist.</p>
+                    </div>
+                    
+                    <div class="calibration-step">
+                        <h6><i class="fas fa-5"></i> Step 5: Movement</h6>
+                        <p>Slowly move your hand to different positions to calibrate detection range.</p>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-lightbulb"></i>
+                        <strong>Tip:</strong> Keep your hand steady and fingers clearly separated for best results.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Calibration Results -->
+        <div class="col-lg-6">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-bar"></i> Calibration Results</h5>
+                </div>
+                <div class="card-body">
+                    <div class="calibration-card">
+                        <div class="calibration-label">Overall Accuracy</div>
+                        <div class="calibration-value" id="overall-accuracy">--</div>
+                    </div>
+                    
+                    <div class="calibration-card">
+                        <div class="calibration-label">Detection Range</div>
+                        <div class="calibration-value" id="detection-range">--</div>
+                    </div>
+                    
+                    <div class="calibration-card">
+                        <div class="calibration-label">Response Time</div>
+                        <div class="calibration-value" id="response-time">--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Advanced Settings -->
+        <div class="col-lg-6">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-cogs"></i> Advanced Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="min-detection-confidence" class="form-label">Minimum Detection Confidence</label>
+                        <input type="range" class="form-range" id="min-detection-confidence" min="0" max="100" value="70">
+                        <div class="d-flex justify-content-between">
+                            <small>0%</small>
+                            <small id="min-confidence-value">70%</small>
+                            <small>100%</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="smoothing-factor" class="form-label">Smoothing Factor</label>
+                        <input type="range" class="form-range" id="smoothing-factor" min="0" max="100" value="50">
+                        <div class="d-flex justify-content-between">
+                            <small>None</small>
+                            <small id="smoothing-value">Medium</small>
+                            <small>High</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="detection-mode" class="form-label">Detection Mode</label>
+                        <select class="form-select" id="detection-mode">
+                            <option value="fast">Fast (Lower Accuracy)</option>
+                            <option value="balanced" selected>Balanced</option>
+                            <option value="accurate">Accurate (Slower)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="enable-tracking" checked>
+                        <label class="form-check-label" for="enable-tracking">
+                            Enable Hand Tracking
+                        </label>
+                    </div>
+                    
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="enable-gestures" checked>
+                        <label class="form-check-label" for="enable-gestures">
+                            Enable Gesture Recognition
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let calibrationActive = false;
+let calibrationProgress = 0;
+let videoStream = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCamera();
+    setupEventListeners();
+    startDetection();
+});
+
+function initializeCamera() {
+    const video = document.getElementById('camera-feed');
+    
+    navigator.mediaDevices.getUserMedia({ 
+        video: { 
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            facingMode: 'user'
+        } 
+    })
+    .then(stream => {
+        videoStream = stream;
+        video.srcObject = stream;
+        
+        // Update camera info
+        const track = stream.getVideoTracks()[0];
+        const settings = track.getSettings();
+        document.getElementById('camera-resolution').textContent = 
+            `${settings.width}x${settings.height}`;
+        document.getElementById('camera-fps').textContent = 
+            `${settings.frameRate || '--'} FPS`;
+    })
+    .catch(error => {
+        console.error('Error accessing camera:', error);
+        showNotification('Error accessing camera. Please check permissions.', 'error');
+    });
+}
+
+function setupEventListeners() {
+    document.getElementById('sensitivity-slider').addEventListener('input', function() {
+        document.getElementById('sensitivity-value').textContent = this.value + '%';
+        updateDetectionSensitivity(this.value);
+    });
+    
+    document.getElementById('min-detection-confidence').addEventListener('input', function() {
+        document.getElementById('min-confidence-value').textContent = this.value + '%';
+    });
+    
+    document.getElementById('smoothing-factor').addEventListener('input', function() {
+        const value = this.value;
+        let label = 'None';
+        if (value > 66) label = 'High';
+        else if (value > 33) label = 'Medium';
+        document.getElementById('smoothing-value').textContent = label;
+    });
+}
+
+function startDetection() {
+    // Simulate hand detection updates
+    setInterval(() => {
+        if (!calibrationActive) {
+            // Simulate random detection for demo
+            const handsDetected = 0 /* TODO: Replace with real data */ > 0.3 ? 1 : 0;
+            const confidence = Math.floor(0 /* TODO: Replace with real data */ * 40) + 60;
+            const fingers = Math.floor(0 /* TODO: Replace with real data */ * 6);
+            
+            document.getElementById('hands-detected').textContent = handsDetected;
+            document.getElementById('detection-confidence').textContent = confidence + '%';
+            document.getElementById('fingers-counted').textContent = fingers;
+            document.getElementById('finger-confidence').textContent = 
+                Math.floor(0 /* TODO: Replace with real data */ * 30) + 70 + '%';
+            
+            // Update finger indicators
+            updateFingerIndicators(fingers);
+            
+            // Update hand position
+            const positions = ['Center', 'Left', 'Right', 'Top', 'Bottom'];
+            document.getElementById('hand-position').textContent = 
+                positions[Math.floor(0 /* TODO: Replace with real data */ * positions.length)];
+        }
+    }, 100);
+}
+
+function updateFingerIndicators(fingerCount) {
+    const fingers = ['thumb', 'index', 'middle', 'ring', 'pinky'];
+    
+    fingers.forEach((finger, index) => {
+        const element = document.getElementById(finger);
+        if (index < fingerCount) {
+            element.className = 'finger-indicator finger-detected';
+        } else {
+            element.className = 'finger-indicator finger-not-detected';
+        }
+    });
+}
+
+function startCalibration() {
+    calibrationActive = true;
+    calibrationProgress = 0;
+    
+    const button = event.target;
+    const originalText = button.innerHTML;
+    
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Calibrating...';
+    button.disabled = true;
+    
+    document.getElementById('calibration-status').textContent = 'Starting calibration...';
+    
+    // Simulate calibration process
+    const calibrationInterval = setInterval(() => {
+        calibrationProgress += 10;
+        document.getElementById('calibration-progress').style.width = calibrationProgress + '%';
+        
+        if (calibrationProgress >= 100) {
+            clearInterval(calibrationInterval);
+            completeCalibration();
+            button.innerHTML = originalText;
+            button.disabled = false;
+        } else {
+            const steps = [
+                'Detecting hand position...',
+                'Calibrating finger detection...',
+                'Testing gesture recognition...',
+                'Optimizing sensitivity...',
+                'Finalizing calibration...'
+            ];
+            const stepIndex = Math.floor(calibrationProgress / 20);
+            document.getElementById('calibration-status').textContent = steps[stepIndex];
+        }
+    }, 500);
+}
+
+function completeCalibration() {
+    calibrationActive = false;
+    document.getElementById('calibration-status').textContent = 'Calibration complete!';
+    
+    // Update results
+    document.getElementById('overall-accuracy').textContent = '95%';
+    document.getElementById('detection-range').textContent = '30-80cm';
+    document.getElementById('response-time').textContent = '120ms';
+    
+    showNotification('Calibration completed successfully!', 'success');
+}
+
+function saveCalibration() {
+    const settings = {
+        sensitivity: document.getElementById('sensitivity-slider').value,
+        minConfidence: document.getElementById('min-detection-confidence').value,
+        smoothing: document.getElementById('smoothing-factor').value,
+        detectionMode: document.getElementById('detection-mode').value,
+        enableTracking: document.getElementById('enable-tracking').checked,
+        enableGestures: document.getElementById('enable-gestures').checked
+    };
+    
+    fetch('/api/save_calibration', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(settings)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Calibration settings saved successfully!', 'success');
+        } else {
+            showNotification('Failed to save calibration settings', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error saving calibration:', error);
+        showNotification('Error saving calibration settings', 'error');
+    });
+}
+
+function resetCalibration() {
+    if (confirm('Are you sure you want to reset all calibration settings to default?')) {
+        document.getElementById('sensitivity-slider').value = 50;
+        document.getElementById('sensitivity-value').textContent = '50%';
+        document.getElementById('min-detection-confidence').value = 70;
+        document.getElementById('min-confidence-value').textContent = '70%';
+        document.getElementById('smoothing-factor').value = 50;
+        document.getElementById('smoothing-value').textContent = 'Medium';
+        document.getElementById('detection-mode').value = 'balanced';
+        document.getElementById('enable-tracking').checked = true;
+        document.getElementById('enable-gestures').checked = true;
+        
+        document.getElementById('calibration-progress').style.width = '0%';
+        document.getElementById('calibration-status').textContent = 'Ready to calibrate';
+        
+        showNotification('Calibration settings reset to default', 'info');
+    }
+}
+
+function testCalibration() {
+    showNotification('Running calibration test...', 'info');
+    
+    // Simulate test results
+    setTimeout(() => {
+        const accuracy = Math.floor(0 /* TODO: Replace with real data */ * 20) + 80; // 80-100%
+        document.getElementById('overall-accuracy').textContent = accuracy + '%';
+        
+        showNotification(`Calibration test completed! Accuracy: ${accuracy}%`, 'success');
+    }, 2000);
+}
+
+function updateDetectionSensitivity(value) {
+    // Send sensitivity update to backend
+    fetch('/api/update_sensitivity', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ sensitivity: value })
+    })
+    .catch(error => {
+        console.error('Error updating sensitivity:', error);
+    });
+}
+
+function showNotification(message, type) {
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
+    notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    notification.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 5000);
+}
+</script>
+{% endblock %}

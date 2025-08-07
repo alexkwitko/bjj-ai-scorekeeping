@@ -1,0 +1,537 @@
+{% extends "base.html" %}
+
+{% block title %}IBJJF Gesture Recording - BJJ AI System{% endblock %}
+
+{% block page_title %}<i class="fas fa-video"></i> IBJJF Gesture Recording{% endblock %}
+
+{% block page_description %}Record official IBJJF referee gestures to create training data for the AI model{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Camera Section -->
+    <div class="col-lg-8">
+        <div class="feature-card">
+            <h3><i class="fas fa-camera"></i> Recording Studio</h3>
+            <div class="video-container" style="position: relative;">
+                <video id="video" width="100%" height="480" autoplay style="background: #000; border-radius: 10px;"></video>
+                <canvas id="canvas" width="640" height="480" style="display:none;"></canvas>
+                <div id="recording-indicator" class="recording-indicator" style="display:none;">
+                    <i class="fas fa-circle"></i> RECORDING
+                </div>
+                <div id="countdown" class="countdown" style="display:none;"></div>
+            </div>
+            
+            <div class="controls mt-3">
+                <button id="start-recording" class="btn btn-danger-custom" onclick="startRecording()">
+                    <i class="fas fa-record-vinyl"></i> Start Recording
+                </button>
+                <button id="stop-recording" class="btn btn-secondary" onclick="stopRecording()" disabled>
+                    <i class="fas fa-stop"></i> Stop Recording
+                </button>
+                <button onclick="nextGesture()" class="btn btn-primary-custom">
+                    <i class="fas fa-forward"></i> Next Gesture
+                </button>
+                <button onclick="previousGesture()" class="btn btn-warning-custom">
+                    <i class="fas fa-backward"></i> Previous
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Gesture Instructions -->
+    <div class="col-lg-4">
+        <div class="feature-card">
+            <h4 id="current-gesture-title"><i class="fas fa-hand-paper"></i> Ready to Start</h4>
+            <div id="gesture-info" class="gesture-info">
+                <p><strong>Welcome to IBJJF Gesture Recording!</strong></p>
+                <p>We'll record each official referee gesture for training the AI model.</p>
+                <p>Click "Next Gesture" to begin.</p>
+            </div>
+            <div class="gesture-progress mt-3">
+                <div class="progress">
+                    <div id="progress-bar" class="progress-bar bg-success" role="progressbar" style="width: 0%"></div>
+                </div>
+                <small id="progress-text">0 of 13 gestures completed</small>
+            </div>
+        </div>
+        
+        <!-- Recording Status -->
+        <div class="feature-card mt-3">
+            <h5><i class="fas fa-list"></i> Session Info</h5>
+            <div class="detection-display">
+                <div class="detection-item">
+                    <span class="label">Current:</span>
+                    <span class="value" id="current-gesture-name">None</span>
+                </div>
+                <div class="detection-item">
+                    <span class="label">Recordings:</span>
+                    <span class="value" id="total-recordings">0</span>
+                </div>
+                <div class="detection-item">
+                    <span class="label">Duration:</span>
+                    <span class="value" id="recording-duration">0s</span>
+                </div>
+                <div class="detection-item">
+                    <span class="label">Status:</span>
+                    <span class="value" id="recording-status">Ready</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gesture List -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="feature-card">
+            <h3><i class="fas fa-list-ol"></i> IBJJF Gesture Checklist</h3>
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>✅ Points & Advantages</h5>
+                    <ul id="points-list" class="gesture-checklist">
+                        <li data-gesture="0"><span class="status">⏳</span> 2 Points (2 fingers at 45°)</li>
+                        <li data-gesture="1"><span class="status">⏳</span> 3 Points (3 fingers at 45°)</li>
+                        <li data-gesture="2"><span class="status">⏳</span> 4 Points (4 fingers at 45°)</li>
+                        <li data-gesture="3"><span class="status">⏳</span> Advantage (L-shape sideways)</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h5>🔴 Penalties & Control</h5>
+                    <ul id="penalties-list" class="gesture-checklist">
+                        <li data-gesture="4"><span class="status">⏳</span> 1st Penalty (Point with index)</li>
+                        <li data-gesture="5"><span class="status">⏳</span> 2nd Penalty (2 fingers)</li>
+                        <li data-gesture="6"><span class="status">⏳</span> 3rd Penalty (3 fingers)</li>
+                        <li data-gesture="7"><span class="status">⏳</span> Disqualification (Arms crossed)</li>
+                        <li data-gesture="8"><span class="status">⏳</span> Start Match (Arm sweep)</li>
+                        <li data-gesture="9"><span class="status">⏳</span> Stop Match (Arm up)</li>
+                        <li data-gesture="10"><span class="status">⏳</span> Resume Standing</li>
+                        <li data-gesture="11"><span class="status">⏳</span> Resume Ground</li>
+                        <li data-gesture="12"><span class="status">⏳</span> Out of Bounds</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.video-container {
+    position: relative;
+    background: #1a1a1a;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.recording-indicator {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: rgba(255, 0, 0, 0.9);
+    color: white;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-weight: bold;
+    animation: pulse 1s infinite;
+}
+
+.countdown {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 72px;
+    color: #ff0000;
+    font-weight: bold;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+.gesture-info {
+    background: rgba(0,0,0,0.2);
+    padding: 15px;
+    border-radius: 8px;
+    margin: 10px 0;
+}
+
+.gesture-checklist {
+    list-style: none;
+    padding: 0;
+}
+
+.gesture-checklist li {
+    padding: 8px 12px;
+    margin: 5px 0;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.05);
+    border-left: 4px solid #666;
+}
+
+.gesture-checklist li.current {
+    border-left-color: #ffd700;
+    background: rgba(255, 215, 0, 0.1);
+}
+
+.gesture-checklist li.completed {
+    border-left-color: #4caf50;
+    background: rgba(76, 175, 80, 0.1);
+}
+
+.gesture-checklist .status {
+    display: inline-block;
+    width: 20px;
+    text-align: center;
+}
+
+.detection-display {
+    padding: 10px 0;
+}
+
+.detection-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.detection-item:last-child {
+    border-bottom: none;
+}
+
+.detection-item .label {
+    color: #888;
+    font-size: 0.9em;
+}
+
+.detection-item .value {
+    font-weight: bold;
+    color: #fff;
+}
+</style>
+
+<script>
+// IBJJF Gesture Definitions
+const IBJJF_GESTURES = [
+    {
+        name: "2 Points",
+        category: "Points",
+        description: "Arm raised at 45° angle with 2 fingers (index + middle)",
+        usage: "Takedown, sweep, knee-on-belly",
+        instructions: "Hold your arm at 45° angle and show 2 fingers (index and middle). Hold steady for 3 seconds.",
+        icon: "✌️"
+    },
+    {
+        name: "3 Points", 
+        category: "Points",
+        description: "Arm raised at 45° with 3 fingers (index + middle + ring)",
+        usage: "Guard pass",
+        instructions: "Hold your arm at 45° angle and show 3 fingers (index, middle, ring). Keep thumb and pinky closed.",
+        icon: "🤟"
+    },
+    {
+        name: "4 Points",
+        category: "Points", 
+        description: "Arm raised at 45° with 4 fingers (no thumb)",
+        usage: "Mount, back control with hooks/body triangle",
+        instructions: "Hold your arm at 45° angle and show 4 fingers (no thumb). Keep thumb tucked in.",
+        icon: "🖐️"
+    },
+    {
+        name: "Advantage",
+        category: "Advantage",
+        description: "Arm extended sideways at shoulder level, thumb and index form 'L' shape",
+        usage: "Near completion of point-scoring move or submission",
+        instructions: "Extend arm sideways at shoulder level. Form 'L' shape with thumb and index finger, palm facing out.",
+        icon: "👍"
+    },
+    {
+        name: "1st Penalty (Warning)",
+        category: "Penalty",
+        description: "Point directly at the athlete with index finger",
+        usage: "Warning for rule violation",
+        instructions: "Point directly forward with your index finger. Other fingers closed, arm extended.",
+        icon: "☝️"
+    },
+    {
+        name: "2nd Penalty", 
+        category: "Penalty",
+        description: "Show 2 fingers to the athlete, then advantage gesture to opponent",
+        usage: "Second penalty, advantage to opponent",
+        instructions: "First show 2 fingers toward the penalized athlete, then do advantage gesture for opponent.",
+        icon: "✌️"
+    },
+    {
+        name: "3rd Penalty",
+        category: "Penalty", 
+        description: "Show 3 fingers, then raise 2 fingers toward opponent to give 2 points",
+        usage: "Third penalty, 2 points to opponent",
+        instructions: "Show 3 fingers to penalized athlete, then show 2 points gesture to opponent.",
+        icon: "🤟"
+    },
+    {
+        name: "Disqualification",
+        category: "Penalty",
+        description: "Arms crossed in an 'X' in front of chest",
+        usage: "Fourth penalty or serious violation",
+        instructions: "Cross both arms in front of your chest forming an 'X'. Hold position clearly.",
+        icon: "❌"
+    },
+    {
+        name: "Start Match",
+        category: "Control",
+        description: "Arm sweep outward from chest (like opening a curtain)",
+        usage: "Begin or restart the match",
+        instructions: "Sweep your arm outward from chest in a smooth motion, like opening a curtain.",
+        icon: "🥋"
+    },
+    {
+        name: "Stop Match",
+        category: "Control", 
+        description: "Raise arm straight up",
+        usage: "Halt the match",
+        instructions: "Raise your arm straight up above your head. Clear, decisive motion.",
+        icon: "✋"
+    },
+    {
+        name: "Resume Standing",
+        category: "Control",
+        description: "Both hands motion upward toward athletes",
+        usage: "Restart match from standing position",
+        instructions: "Use both hands to motion upward, signaling athletes to stand up and restart.",
+        icon: "👐"
+    },
+    {
+        name: "Resume Ground",
+        category: "Control", 
+        description: "Point to mat and motion athletes to restart from position",
+        usage: "Restart match from ground position",
+        instructions: "Point to the mat, then motion with both hands for athletes to resume ground position.",
+        icon: "👇"
+    },
+    {
+        name: "Out of Bounds",
+        category: "Control",
+        description: "Arm raised quickly to signal halt when fighters go off the mat",
+        usage: "Stop action when athletes go outside competition area",
+        instructions: "Quickly raise your arm up to signal halt when athletes go out of bounds.",
+        icon: "🚫"
+    }
+];
+
+let currentGestureIndex = -1;
+let isRecording = false;
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordingStartTime = null;
+let video = document.getElementById('video');
+let totalRecordings = 0;
+
+// Initialize camera
+navigator.mediaDevices.getUserMedia({ 
+    video: { 
+        width: 640, 
+        height: 480,
+        facingMode: 'user'
+    },
+    audio: false 
+})
+.then(stream => {
+    video.srcObject = stream;
+    window.localStream = stream;
+    document.getElementById('recording-status').textContent = 'Camera Ready';
+})
+.catch(err => {
+    console.error('Camera error:', err);
+    document.getElementById('recording-status').textContent = 'Camera Error';
+});
+
+function nextGesture() {
+    currentGestureIndex++;
+    if (currentGestureIndex >= IBJJF_GESTURES.length) {
+        currentGestureIndex = 0;
+    }
+    updateGestureDisplay();
+}
+
+function previousGesture() {
+    currentGestureIndex--;
+    if (currentGestureIndex < 0) {
+        currentGestureIndex = IBJJF_GESTURES.length - 1;
+    }
+    updateGestureDisplay();
+}
+
+function updateGestureDisplay() {
+    if (currentGestureIndex === -1) {
+        nextGesture();
+        return;
+    }
+    
+    const gesture = IBJJF_GESTURES[currentGestureIndex];
+    
+    // Update title and info
+    document.getElementById('current-gesture-title').innerHTML = 
+        `<i class="fas fa-hand-paper"></i> ${gesture.icon} ${gesture.name}`;
+    
+    document.getElementById('gesture-info').innerHTML = `
+        <p><strong>Category:</strong> ${gesture.category}</p>
+        <p><strong>Description:</strong> ${gesture.description}</p>
+        <p><strong>Used for:</strong> ${gesture.usage}</p>
+        <hr>
+        <p><strong>Instructions:</strong></p>
+        <p style="color: #ffd700;">${gesture.instructions}</p>
+        <p><em>Get into position, then click "Start Recording" for a 3-second countdown!</em></p>
+    `;
+    
+    document.getElementById('current-gesture-name').textContent = gesture.name;
+    
+    // Update progress
+    const progress = ((currentGestureIndex + 1) / IBJJF_GESTURES.length) * 100;
+    document.getElementById('progress-bar').style.width = progress + '%';
+    document.getElementById('progress-text').textContent = 
+        `${currentGestureIndex + 1} of ${IBJJF_GESTURES.length} gestures`;
+    
+    // Update checklist
+    document.querySelectorAll('.gesture-checklist li').forEach(li => {
+        li.classList.remove('current');
+    });
+    
+    const currentItem = document.querySelector(`[data-gesture="${currentGestureIndex}"]`);
+    if (currentItem) {
+        currentItem.classList.add('current');
+        currentItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+}
+
+function startRecording() {
+    if (!window.localStream) {
+        alert('Camera not ready!');
+        return;
+    }
+    
+    // 3-second countdown
+    let countdown = 3;
+    const countdownEl = document.getElementById('countdown');
+    countdownEl.style.display = 'block';
+    countdownEl.textContent = countdown;
+    
+    const countdownTimer = setInterval(() => {
+        countdown--;
+        if (countdown > 0) {
+            countdownEl.textContent = countdown;
+        } else if (countdown === 0) {
+            countdownEl.textContent = 'GO!';
+        } else {
+            clearInterval(countdownTimer);
+            countdownEl.style.display = 'none';
+            actuallyStartRecording();
+        }
+    }, 1000);
+}
+
+function actuallyStartRecording() {
+    try {
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(window.localStream, {
+            mimeType: 'video/webm;codecs=vp9'
+        });
+        
+        mediaRecorder.ondataavailable = event => {
+            if (event.data.size > 0) {
+                recordedChunks.push(event.data);
+            }
+        };
+        
+        mediaRecorder.onstop = saveRecording;
+        
+        mediaRecorder.start();
+        isRecording = true;
+        recordingStartTime = Date.now();
+        
+        // Update UI
+        document.getElementById('recording-indicator').style.display = 'block';
+        document.getElementById('start-recording').disabled = true;
+        document.getElementById('stop-recording').disabled = false;
+        document.getElementById('recording-status').textContent = 'Recording...';
+        
+        // Auto-stop after 5 seconds
+        setTimeout(() => {
+            if (isRecording) {
+                stopRecording();
+            }
+        }, 5000);
+        
+        // Update duration counter
+        updateDurationCounter();
+        
+    } catch (error) {
+        console.error('Recording error:', error);
+        alert('Recording failed: ' + error.message);
+    }
+}
+
+function updateDurationCounter() {
+    if (!isRecording) return;
+    
+    const elapsed = ((Date.now() - recordingStartTime) / 1000).toFixed(1);
+    document.getElementById('recording-duration').textContent = elapsed + 's';
+    
+    requestAnimationFrame(updateDurationCounter);
+}
+
+function stopRecording() {
+    if (mediaRecorder && isRecording) {
+        mediaRecorder.stop();
+        isRecording = false;
+        
+        // Update UI
+        document.getElementById('recording-indicator').style.display = 'none';
+        document.getElementById('start-recording').disabled = false;
+        document.getElementById('stop-recording').disabled = true;
+        document.getElementById('recording-status').textContent = 'Processing...';
+    }
+}
+
+function saveRecording() {
+    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+    const gesture = IBJJF_GESTURES[currentGestureIndex];
+    
+    // Create download link
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    a.href = url;
+    a.download = `${gesture.name.replace(/\s+/g, '_')}_${timestamp}.webm`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    // Update counts
+    totalRecordings++;
+    document.getElementById('total-recordings').textContent = totalRecordings;
+    document.getElementById('recording-status').textContent = 'Saved!';
+    
+    // Mark as completed
+    const currentItem = document.querySelector(`[data-gesture="${currentGestureIndex}"]`);
+    if (currentItem) {
+        currentItem.classList.add('completed');
+        currentItem.querySelector('.status').textContent = '✅';
+    }
+    
+    // Auto-advance to next gesture
+    setTimeout(() => {
+        nextGesture();
+    }, 2000);
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('recording-status').textContent = 'Initializing camera...';
+});
+</script>
+{% endblock %}

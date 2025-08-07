@@ -1,0 +1,666 @@
+{% extends "base.html" %}
+
+{% block title %}Saved Clips & Labels - BJJ AI System{% endblock %}
+
+{% block page_title %}<i class="fas fa-film"></i> Saved Clips & Labels{% endblock %}
+
+{% block page_description %}View and manage all saved clips and gesture labels{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Video Player Section -->
+    <div class="col-lg-8">
+        <div class="feature-card">
+            <h3><i class="fas fa-video"></i> Video Player with Timeline</h3>
+            
+            <!-- Video Player -->
+            <div class="video-container mb-3">
+                <video id="main-video" controls width="100%" style="border-radius: 10px; background: #000;">
+                    Your browser does not support video playback.
+                </video>
+            </div>
+            
+            <!-- Timeline with Labels -->
+            <div class="timeline-container mb-3">
+                <div class="timeline-header">
+                    <h5><i class="fas fa-clock"></i> Timeline & Labels</h5>
+                    <div class="timeline-controls">
+                        <button class="btn btn-sm btn-primary" onclick="zoomIn()">🔍+</button>
+                        <button class="btn btn-sm btn-primary" onclick="zoomOut()">🔍-</button>
+                        <button class="btn btn-sm btn-secondary" onclick="resetZoom()">Reset</button>
+                    </div>
+                </div>
+                <div id="timeline" class="timeline-track">
+                    <div class="timeline-ruler" id="timeline-ruler"></div>
+                    <div class="timeline-labels" id="timeline-labels"></div>
+                    <div class="timeline-cursor" id="timeline-cursor"></div>
+                </div>
+                <div class="timeline-time-display">
+                    <span id="timeline-time">0:00</span> / <span id="timeline-duration">0:00</span>
+                </div>
+            </div>
+            
+            <!-- Video Controls -->
+            <div class="video-controls">
+                <button class="btn btn-secondary" onclick="skipBack()">⏪ -5s</button>
+                <button class="btn btn-secondary" onclick="playPause()" id="play-btn">▶️ Play</button>
+                <button class="btn btn-secondary" onclick="skipForward()">⏩ +5s</button>
+                <div class="speed-control">
+                    Speed: 
+                    <select id="playback-speed" onchange="changeSpeed()">
+                        <option value="0.25">0.25x</option>
+                        <option value="0.5">0.5x</option>
+                        <option value="1" selected>1x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2">2x</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Label Details -->
+        <div class="feature-card mt-3">
+            <h3><i class="fas fa-info-circle"></i> Selected Label Details</h3>
+            <div id="label-details" class="label-details">
+                <p class="text-muted">Click on a timeline label to view details</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Videos List -->
+        <div class="feature-card">
+            <h3><i class="fas fa-folder-open"></i> Videos with Labels</h3>
+            <div id="videos-list" class="videos-list">
+                <p class="text-muted">Loading videos...</p>
+            </div>
+            <button class="btn btn-primary-custom btn-sm mt-2" onclick="refreshVideos()">
+                <i class="fas fa-refresh"></i> Refresh
+            </button>
+        </div>
+        
+        <!-- Label Statistics -->
+        <div class="feature-card mt-3">
+            <h3><i class="fas fa-chart-bar"></i> Label Statistics</h3>
+            <div id="label-stats" class="label-stats">
+                <div class="stat-item">
+                    <span class="label">Total Labels:</span>
+                    <span class="value" id="total-labels">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Unique Gestures:</span>
+                    <span class="value" id="unique-gestures">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Video Duration:</span>
+                    <span class="value" id="video-duration">0:00</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Labels per Minute:</span>
+                    <span class="value" id="labels-per-minute">0</span>
+                </div>
+            </div>
+            
+            <!-- Gesture Breakdown -->
+            <div class="gesture-breakdown mt-3">
+                <h5>Gesture Breakdown:</h5>
+                <div id="gesture-counts" class="gesture-counts">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Saved Clips -->
+        <div class="feature-card mt-3">
+            <h3><i class="fas fa-scissors"></i> Extracted Clips</h3>
+            <div id="clips-list" class="clips-list">
+                <p class="text-muted">No clips extracted yet</p>
+            </div>
+            <button class="btn btn-success-custom btn-sm mt-2" onclick="extractClipsFromLabels()">
+                <i class="fas fa-cut"></i> Extract Clips from Labels
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+.timeline-container {
+    background: rgba(0,0,0,0.1);
+    border-radius: 10px;
+    padding: 15px;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+.timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.timeline-track {
+    position: relative;
+    height: 60px;
+    background: #333;
+    border-radius: 5px;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.timeline-ruler {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 20px;
+    background: #444;
+    border-bottom: 1px solid #555;
+}
+
+.timeline-labels {
+    position: absolute;
+    top: 20px;
+    left: 0;
+    right: 0;
+    height: 40px;
+}
+
+.timeline-cursor {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #ff0000;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.timeline-label {
+    position: absolute;
+    height: 40px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8em;
+    font-weight: bold;
+    color: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid rgba(255,255,255,0.3);
+}
+
+.timeline-label:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+}
+
+.timeline-label.selected {
+    border-color: #fff;
+    z-index: 5;
+}
+
+.timeline-time-display {
+    text-align: center;
+    margin-top: 10px;
+    font-family: monospace;
+    color: #fff;
+}
+
+.videos-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.video-item {
+    padding: 10px;
+    margin: 5px 0;
+    background: rgba(255,255,255,0.05);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.video-item:hover {
+    background: rgba(255,255,255,0.1);
+}
+
+.video-item.active {
+    background: rgba(0,123,255,0.3);
+    border: 1px solid #007bff;
+}
+
+.video-title {
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.video-info {
+    font-size: 0.8em;
+    color: #ccc;
+}
+
+.label-stats {
+    background: rgba(0,0,0,0.2);
+    padding: 10px;
+    border-radius: 5px;
+}
+
+.stat-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.stat-item:last-child {
+    border-bottom: none;
+}
+
+.gesture-counts {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.gesture-count-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px;
+    margin: 2px 0;
+    background: rgba(255,255,255,0.05);
+    border-radius: 3px;
+}
+
+.gesture-color {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+
+.clips-list {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.clip-item {
+    padding: 8px;
+    margin: 5px 0;
+    background: rgba(255,255,255,0.05);
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.8em;
+}
+
+.clip-item:hover {
+    background: rgba(255,255,255,0.1);
+}
+
+.video-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.speed-control {
+    margin-left: auto;
+}
+
+.label-details {
+    background: rgba(0,0,0,0.2);
+    padding: 15px;
+    border-radius: 5px;
+    min-height: 100px;
+}
+
+/* Gesture colors for timeline */
+.gesture-start_match { background: #4caf50; }
+.gesture-stop_match { background: #f44336; }
+.gesture-2_points { background: #2196f3; }
+.gesture-3_points { background: #9c27b0; }
+.gesture-4_points { background: #ff9800; }
+.gesture-advantage { background: #ffc107; }
+.gesture-1st_penalty { background: #ff5722; }
+.gesture-2nd_penalty { background: #e91e63; }
+.gesture-3rd_penalty { background: #9e9e9e; }
+.gesture-disqualification { background: #000000; }
+.gesture-none { background: #666666; }
+</style>
+
+<script>
+let currentLabels = [];
+let currentVideo = null;
+let timelineZoom = 1;
+let selectedLabel = null;
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    refreshVideos();
+    setupTimelineInteraction();
+});
+
+async function refreshVideos() {
+    try {
+        const response = await fetch('/api/get_labeled_videos');
+        const result = await response.json();
+        
+        const container = document.getElementById('videos-list');
+        
+        if (!result.success || !result.videos || result.videos.length === 0) {
+            container.innerHTML = '<p class="text-muted">No labeled videos found</p>';
+            return;
+        }
+        
+        let html = '';
+        result.videos.forEach(video => {
+            const duration = formatTime(video.duration || 0);
+            const labelCount = video.label_count || 0;
+            const gestureCount = video.unique_gestures || 0;
+            
+            html += `
+                <div class="video-item" onclick="loadVideo('${video.filename}', '${video.path}')">
+                    <div class="video-title">${video.title || video.filename}</div>
+                    <div class="video-info">
+                        ${labelCount} labels • ${gestureCount} gestures • ${duration}
+                    </div>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+        
+    } catch (error) {
+        console.error('Error loading videos:', error);
+        document.getElementById('videos-list').innerHTML = 
+            '<p class="text-danger">Error loading videos</p>';
+    }
+}
+
+async function loadVideo(filename, path) {
+    try {
+        // Load video file
+        const video = document.getElementById('main-video');
+        video.src = path;
+        
+        // Load associated labels
+        const response = await fetch(`/api/get_video_labels?filename=${encodeURIComponent(filename)}`);
+        const result = await response.json();
+        
+        if (result.success && result.labels) {
+            currentLabels = result.labels;
+            currentVideo = {
+                filename: filename,
+                path: path,
+                title: result.video_title || filename
+            };
+            
+            // Update UI
+            document.querySelectorAll('.video-item').forEach(item => item.classList.remove('active'));
+            event.target.closest('.video-item').classList.add('active');
+            
+            // Wait for video to load, then draw timeline
+            video.onloadedmetadata = function() {
+                drawTimeline();
+                updateStats();
+            };
+        } else {
+            console.error('Failed to load labels:', result.error);
+        }
+        
+    } catch (error) {
+        console.error('Error loading video:', error);
+    }
+}
+
+function drawTimeline() {
+    if (!currentLabels || currentLabels.length === 0) return;
+    
+    const video = document.getElementById('main-video');
+    const timeline = document.getElementById('timeline-labels');
+    const ruler = document.getElementById('timeline-ruler');
+    
+    if (!video.duration) return;
+    
+    const duration = video.duration;
+    const timelineWidth = timeline.offsetWidth;
+    
+    // Clear existing labels
+    timeline.innerHTML = '';
+    ruler.innerHTML = '';
+    
+    // Draw time ruler
+    const timeSteps = Math.max(5, Math.floor(duration / 10));
+    for (let i = 0; i <= timeSteps; i++) {
+        const time = (i / timeSteps) * duration;
+        const position = (time / duration) * timelineWidth;
+        
+        const marker = document.createElement('div');
+        marker.style.cssText = `
+            position: absolute;
+            left: ${position}px;
+            top: 0;
+            height: 100%;
+            border-left: 1px solid #666;
+            color: #999;
+            font-size: 10px;
+            padding-left: 2px;
+        `;
+        marker.textContent = formatTime(time);
+        ruler.appendChild(marker);
+    }
+    
+    // Draw labels
+    currentLabels.forEach((label, index) => {
+        const startPos = (label.time / duration) * timelineWidth;
+        const width = Math.max(10, timelineWidth * 0.02); // Minimum 10px width
+        
+        const labelElement = document.createElement('div');
+        labelElement.className = `timeline-label gesture-${label.gesture}`;
+        labelElement.style.cssText = `
+            left: ${startPos}px;
+            width: ${width}px;
+        `;
+        labelElement.textContent = formatGestureName(label.gesture);
+        labelElement.onclick = () => selectLabel(label, labelElement);
+        
+        timeline.appendChild(labelElement);
+    });
+    
+    // Update timeline duration display
+    document.getElementById('timeline-duration').textContent = formatTime(duration);
+}
+
+function selectLabel(label, element) {
+    // Remove previous selection
+    document.querySelectorAll('.timeline-label').forEach(el => el.classList.remove('selected'));
+    
+    // Select new label
+    element.classList.add('selected');
+    selectedLabel = label;
+    
+    // Jump to time
+    const video = document.getElementById('main-video');
+    video.currentTime = label.time;
+    
+    // Show label details
+    showLabelDetails(label);
+}
+
+function showLabelDetails(label) {
+    const container = document.getElementById('label-details');
+    const gesture = formatGestureName(label.gesture);
+    const time = formatTime(label.time);
+    const timestamp = new Date(label.timestamp).toLocaleString();
+    
+    container.innerHTML = `
+        <h5>${gesture}</h5>
+        <p><strong>Time:</strong> ${time}</p>
+        <p><strong>Created:</strong> ${timestamp}</p>
+        <p><strong>Video:</strong> ${label.video || 'Unknown'}</p>
+        <div class="mt-3">
+            <button class="btn btn-sm btn-primary" onclick="jumpToLabel(${label.time})">
+                <i class="fas fa-play"></i> Jump to Time
+            </button>
+            <button class="btn btn-sm btn-warning" onclick="extractClip(${label.time})">
+                <i class="fas fa-cut"></i> Extract 5s Clip
+            </button>
+        </div>
+    `;
+}
+
+function jumpToLabel(time) {
+    const video = document.getElementById('main-video');
+    video.currentTime = time;
+    video.play();
+}
+
+function setupTimelineInteraction() {
+    const timeline = document.getElementById('timeline');
+    const video = document.getElementById('main-video');
+    const cursor = document.getElementById('timeline-cursor');
+    
+    // Click to seek
+    timeline.onclick = function(e) {
+        if (!video.duration) return;
+        
+        const rect = timeline.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const percentage = x / rect.width;
+        const time = percentage * video.duration;
+        
+        video.currentTime = time;
+    };
+    
+    // Update cursor position
+    video.ontimeupdate = function() {
+        if (!video.duration) return;
+        
+        const percentage = video.currentTime / video.duration;
+        cursor.style.left = (percentage * 100) + '%';
+        
+        document.getElementById('timeline-time').textContent = formatTime(video.currentTime);
+    };
+}
+
+function updateStats() {
+    if (!currentLabels || currentLabels.length === 0) return;
+    
+    const video = document.getElementById('main-video');
+    const totalLabels = currentLabels.length;
+    const duration = video.duration || 1;
+    const labelsPerMinute = (totalLabels / (duration / 60)).toFixed(1);
+    
+    // Count unique gestures
+    const gestureCounts = {};
+    currentLabels.forEach(label => {
+        gestureCounts[label.gesture] = (gestureCounts[label.gesture] || 0) + 1;
+    });
+    
+    const uniqueGestures = Object.keys(gestureCounts).length;
+    
+    // Update stats display
+    document.getElementById('total-labels').textContent = totalLabels;
+    document.getElementById('unique-gestures').textContent = uniqueGestures;
+    document.getElementById('video-duration').textContent = formatTime(duration);
+    document.getElementById('labels-per-minute').textContent = labelsPerMinute;
+    
+    // Update gesture breakdown
+    const gestureContainer = document.getElementById('gesture-counts');
+    let gestureHtml = '';
+    
+    Object.entries(gestureCounts)
+        .sort(([,a], [,b]) => b - a)
+        .forEach(([gesture, count]) => {
+            const percentage = ((count / totalLabels) * 100).toFixed(1);
+            gestureHtml += `
+                <div class="gesture-count-item">
+                    <div style="display: flex; align-items: center;">
+                        <div class="gesture-color gesture-${gesture}"></div>
+                        ${formatGestureName(gesture)}
+                    </div>
+                    <div>${count} (${percentage}%)</div>
+                </div>
+            `;
+        });
+    
+    gestureContainer.innerHTML = gestureHtml;
+}
+
+function formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+function formatGestureName(gesture) {
+    return gesture.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+}
+
+function playPause() {
+    const video = document.getElementById('main-video');
+    const btn = document.getElementById('play-btn');
+    
+    if (video.paused) {
+        video.play();
+        btn.textContent = '⏸️ Pause';
+    } else {
+        video.pause();
+        btn.textContent = '▶️ Play';
+    }
+}
+
+function skipBack() {
+    const video = document.getElementById('main-video');
+    video.currentTime = Math.max(0, video.currentTime - 5);
+}
+
+function skipForward() {
+    const video = document.getElementById('main-video');
+    video.currentTime = Math.min(video.duration, video.currentTime + 5);
+}
+
+function changeSpeed() {
+    const video = document.getElementById('main-video');
+    const speed = document.getElementById('playback-speed').value;
+    video.playbackRate = parseFloat(speed);
+}
+
+async function extractClipsFromLabels() {
+    if (!currentLabels || currentLabels.length === 0) {
+        alert('No labels to extract clips from');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/extract_clips_from_labels', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                video_path: currentVideo.path,
+                labels: currentLabels,
+                clip_duration: 5
+            })
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+            alert(`Successfully extracted ${result.clips_created} clips`);
+            loadClips();
+        } else {
+            alert('Failed to extract clips: ' + result.error);
+        }
+    } catch (error) {
+        console.error('Error extracting clips:', error);
+        alert('Error extracting clips: ' + error.message);
+    }
+}
+
+async function loadClips() {
+    // Load and display extracted clips
+    // Implementation would fetch clips from server
+}
+</script>
+{% endblock %}

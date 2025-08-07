@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+
+{% block title %}System Status - BJJ AI System{% endblock %}
+
+{% block page_title %}<i class="fas fa-heartbeat"></i> System Status{% endblock %}
+
+{% block page_description %}Monitor system health, performance, and component status{% endblock %}
+
+{% block content %}
+<!-- System Overview -->
+<div class="feature-card">
+    <h3><i class="fas fa-tachometer-alt"></i> System Overview</h3>
+    <div class="row">
+        <div class="col-md-3">
+            <div class="status-indicator">
+                <div class="status-dot" id="systemStatus"></div>
+                <span>System Status</span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="status-indicator">
+                <div class="status-dot" id="cameraStatus"></div>
+                <span>Camera</span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="status-indicator">
+                <div class="status-dot" id="aiStatus"></div>
+                <span>AI Models</span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="status-indicator">
+                <div class="status-dot" id="databaseStatus"></div>
+                <span>Database</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Performance Metrics -->
+<div class="feature-card">
+    <h3><i class="fas fa-chart-line"></i> Performance Metrics</h3>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="metric-card">
+                <h4>CPU Usage</h4>
+                <div class="progress-custom">
+                    <div class="progress-bar-custom" id="cpuProgress" style="width: 0%"></div>
+                </div>
+                <span id="cpuText">0%</span>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="metric-card">
+                <h4>Memory Usage</h4>
+                <div class="progress-custom">
+                    <div class="progress-bar-custom" id="memoryProgress" style="width: 0%"></div>
+                </div>
+                <span id="memoryText">0%</span>
+            </div>
+        </div>
+    </div>
+    <div class="row mt-3">
+        <div class="col-md-6">
+            <div class="metric-card">
+                <h4>GPU Usage</h4>
+                <div class="progress-custom">
+                    <div class="progress-bar-custom" id="gpuProgress" style="width: 0%"></div>
+                </div>
+                <span id="gpuText">0%</span>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="metric-card">
+                <h4>FPS</h4>
+                <div class="fps-display">
+                    <span id="fpsText">0</span> FPS
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Component Status -->
+<div class="feature-card">
+    <h3><i class="fas fa-cogs"></i> Component Status</h3>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="component-list">
+                <div class="component-item">
+                    <span class="component-name">MediaPipe</span>
+                    <span class="component-status" id="mediapipeStatus">Checking...</span>
+                </div>
+                <div class="component-item">
+                    <span class="component-name">TensorFlow</span>
+                    <span class="component-status" id="tensorflowStatus">Checking...</span>
+                </div>
+                <div class="component-item">
+                    <span class="component-name">OpenCV</span>
+                    <span class="component-status" id="opencvStatus">Checking...</span>
+                </div>
+                <div class="component-item">
+                    <span class="component-name">PostgreSQL</span>
+                    <span class="component-status" id="postgresStatus">Checking...</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="component-list">
+                <div class="component-item">
+                    <span class="component-name">Hybrid System</span>
+                    <span class="component-status" id="hybridStatus">Checking...</span>
+                </div>
+                <div class="component-item">
+                    <span class="component-name">YouTube Processor</span>
+                    <span class="component-status" id="youtubeStatus">Checking...</span>
+                </div>
+                <div class="component-item">
+                    <span class="component-name">Backup System</span>
+                    <span class="component-status" id="backupStatus">Checking...</span>
+                </div>
+                <div class="component-item">
+                    <span class="component-name">Error Handler</span>
+                    <span class="component-status" id="errorStatus">Checking...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Information -->
+<div class="feature-card">
+    <h3><i class="fas fa-info-circle"></i> System Information</h3>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="info-item">
+                <strong>Platform:</strong> <span id="platformInfo">Loading...</span>
+            </div>
+            <div class="info-item">
+                <strong>Python Version:</strong> <span id="pythonInfo">Loading...</span>
+            </div>
+            <div class="info-item">
+                <strong>TensorFlow Version:</strong> <span id="tensorflowInfo">Loading...</span>
+            </div>
+            <div class="info-item">
+                <strong>MediaPipe Version:</strong> <span id="mediapipeInfo">Loading...</span>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="info-item">
+                <strong>Uptime:</strong> <span id="uptimeInfo">Loading...</span>
+            </div>
+            <div class="info-item">
+                <strong>Last Backup:</strong> <span id="backupInfo">Loading...</span>
+            </div>
+            <div class="info-item">
+                <strong>Active Sessions:</strong> <span id="sessionsInfo">Loading...</span>
+            </div>
+            <div class="info-item">
+                <strong>Total Matches:</strong> <span id="matchesInfo">Loading...</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Actions -->
+<div class="feature-card">
+    <h3><i class="fas fa-tools"></i> System Actions</h3>
+    <div class="row">
+        <div class="col-md-4">
+            <button onclick="refreshStatus()" class="btn btn-primary-custom" style="width: 100%;">
+                <i class="fas fa-sync-alt"></i> Refresh Status
+            </button>
+        </div>
+        <div class="col-md-4">
+            <button onclick="runDiagnostics()" class="btn btn-warning-custom" style="width: 100%;">
+                <i class="fas fa-stethoscope"></i> Run Diagnostics
+            </button>
+        </div>
+        <div class="col-md-4">
+            <button onclick="exportLogs()" class="btn btn-success-custom" style="width: 100%;">
+                <i class="fas fa-download"></i> Export Logs
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.status-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ccc;
+    animation: pulse 2s infinite;
+}
+
+.status-dot.online {
+    background: var(--success);
+}
+
+.status-dot.warning {
+    background: var(--warning);
+}
+
+.status-dot.error {
+    background: var(--danger);
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+.metric-card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.metric-card h4 {
+    color: var(--primary);
+    margin-bottom: 10px;
+    font-size: 1.1rem;
+}
+
+.fps-display {
+    text-align: center;
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--primary);
+}
+
+.component-list {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.component-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.component-item:last-child {
+    border-bottom: none;
+}
+
+.component-name {
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.component-status {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.component-status.online {
+    background: #d4edda;
+    color: var(--success);
+}
+
+.component-status.warning {
+    background: #fff3cd;
+    color: var(--warning);
+}
+
+.component-status.error {
+    background: #f8d7da;
+    color: var(--danger);
+}
+
+.info-item {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.info-item strong {
+    color: var(--primary);
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function refreshStatus() {
+    // Simulate loading
+    document.querySelectorAll('.status-dot').forEach(dot => {
+        dot.className = 'status-dot';
+    });
+    
+    // Load system status
+    fetch('/system_status/data')
+    .then(response => response.json())
+    .then(data => {
+        updateSystemStatus(data);
+    })
+    .catch(error => {
+        console.error('Error loading system status:', error);
+        showError('Failed to load system status');
+    });
+}
+
+function updateSystemStatus(data) {
+    // Update status indicators
+    updateStatusDot('systemStatus', data.system_status);
+    updateStatusDot('cameraStatus', data.camera_status);
+    updateStatusDot('aiStatus', data.ai_status);
+    updateStatusDot('databaseStatus', data.database_status);
+    
+    // Update performance metrics
+    document.getElementById('cpuProgress').style.width = data.cpu_usage + '%';
+    document.getElementById('cpuText').textContent = data.cpu_usage + '%';
+    
+    document.getElementById('memoryProgress').style.width = data.memory_usage + '%';
+    document.getElementById('memoryText').textContent = data.memory_usage + '%';
+    
+    document.getElementById('gpuProgress').style.width = data.gpu_usage + '%';
+    document.getElementById('gpuText').textContent = data.gpu_usage + '%';
+    
+    document.getElementById('fpsText').textContent = data.fps;
+    
+    // Update component status
+    updateComponentStatus('mediapipeStatus', data.components.mediapipe);
+    updateComponentStatus('tensorflowStatus', data.components.tensorflow);
+    updateComponentStatus('opencvStatus', data.components.opencv);
+    updateComponentStatus('postgresStatus', data.components.postgres);
+    updateComponentStatus('hybridStatus', data.components.hybrid);
+    updateComponentStatus('youtubeStatus', data.components.youtube);
+    updateComponentStatus('backupStatus', data.components.backup);
+    updateComponentStatus('errorStatus', data.components.error_handler);
+    
+    // Update system information
+    document.getElementById('platformInfo').textContent = data.system_info.platform;
+    document.getElementById('pythonInfo').textContent = data.system_info.python_version;
+    document.getElementById('tensorflowInfo').textContent = data.system_info.tensorflow_version;
+    document.getElementById('mediapipeInfo').textContent = data.system_info.mediapipe_version;
+    document.getElementById('uptimeInfo').textContent = data.system_info.uptime;
+    document.getElementById('backupInfo').textContent = data.system_info.last_backup;
+    document.getElementById('sessionsInfo').textContent = data.system_info.active_sessions;
+    document.getElementById('matchesInfo').textContent = data.system_info.total_matches;
+}
+
+function updateStatusDot(elementId, status) {
+    const dot = document.getElementById(elementId);
+    dot.className = 'status-dot';
+    
+    if (status === 'online') {
+        dot.classList.add('online');
+    } else if (status === 'warning') {
+        dot.classList.add('warning');
+    } else if (status === 'error') {
+        dot.classList.add('error');
+    }
+}
+
+function updateComponentStatus(elementId, status) {
+    const element = document.getElementById(elementId);
+    element.textContent = status.status;
+    element.className = 'component-status ' + status.status;
+}
+
+function runDiagnostics() {
+    alert('Running system diagnostics...');
+    // Implementation would go here
+}
+
+function exportLogs() {
+    alert('Exporting system logs...');
+    // Implementation would go here
+}
+
+function showError(message) {
+    // Show error message
+    console.error(message);
+}
+
+// Load initial status
+document.addEventListener('DOMContentLoaded', function() {
+    refreshStatus();
+    
+    // Auto-refresh every 30 seconds
+    setInterval(refreshStatus, 30000);
+});
+</script>
+{% endblock %}

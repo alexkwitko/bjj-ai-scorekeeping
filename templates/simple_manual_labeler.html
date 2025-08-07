@@ -1,0 +1,921 @@
+{% extends "base.html" %}
+
+{% block title %}Manual Video Labeler - BJJ AI System{% endblock %}
+
+{% block page_title %}<i class="fas fa-hand-pointer"></i> Manual Video Labeler{% endblock %}
+
+{% block page_description %}Quick and easy manual gesture labeling{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Video Section -->
+    <div class="col-lg-8">
+        <div class="feature-card">
+            <h3><i class="fas fa-video"></i> Video Player</h3>
+            
+            <!-- YouTube URL Input -->
+            <div class="youtube-input mb-3">
+                <div class="input-group">
+                    <input type="url" id="youtube-url" class="form-control" 
+                           placeholder="https://www.youtube.com/watch?v=VIDEO_ID"
+                           onkeypress="handleUrlKeypress(event)">
+                    <button class="btn btn-primary-custom" onclick="loadYouTubeVideo()" id="load-btn">
+                        <i class="fas fa-download"></i> Load Video
+                    </button>
+                </div>
+                <small class="text-muted">Add YouTube URLs to download and label. Duplicates will be skipped.</small>
+            </div>
+            
+            <!-- Quick Start -->
+            <div class="alert alert-info">
+                <strong>Quick Start:</strong> The IBJJF video is already loaded! Just click on it in the file browser below, then use the gesture buttons to label.
+            </div>
+            
+            <!-- Video Player -->
+            <div class="video-container mb-3">
+                <video id="main-video" controls width="100%" style="border-radius: 10px; background: #000;">
+                    Your browser does not support video playback.
+                </video>
+            </div>
+            
+            <!-- Quick Controls -->
+            <div class="quick-controls mb-3">
+                <button class="btn btn-secondary" onclick="skipBack()">⏪ -5s</button>
+                <button class="btn btn-secondary" onclick="playPause()" id="play-btn">⏸️ Pause</button>
+                <button class="btn btn-secondary" onclick="skipForward()">⏩ +5s</button>
+                <span class="mx-3">Speed: 
+                    <select id="playback-speed" onchange="changeSpeed()">
+                        <option value="0.25">0.25x</option>
+                        <option value="0.5">0.5x</option>
+                        <option value="1" selected>1x</option>
+                        <option value="1.25">1.25x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2">2x</option>
+                    </select>
+                </span>
+            </div>
+            
+            <!-- Time Display -->
+            <div class="time-display mb-3">
+                <span id="current-time">0:00</span> / <span id="total-time">0:00</span>
+                <span class="mx-3" id="current-frame-time"></span>
+            </div>
+        </div>
+        
+        <!-- Saved Labels -->
+        <div class="feature-card mt-3">
+            <h3><i class="fas fa-tags"></i> Saved Labels</h3>
+            <div id="labels-list" class="labels-container">
+                <p class="text-muted">No labels saved yet. Pause video and click gesture buttons to save labels.</p>
+            </div>
+            <button class="btn btn-success-custom mt-2" onclick="exportLabels()">
+                <i class="fas fa-download"></i> Export Labels
+            </button>
+            <button class="btn btn-warning-custom mt-2 ml-2" onclick="trainModel()">
+                <i class="fas fa-brain"></i> Train Model
+            </button>
+        </div>
+    </div>
+    
+    <!-- Gesture Buttons -->
+    <div class="col-lg-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-hand-paper"></i> IBJJF Gestures</h3>
+            <p><small>Pause video at gesture, then click button to save</small></p>
+            
+            <div class="gesture-buttons">
+                <button class="btn btn-gesture" onclick="labelGesture('start_match')" title="Arm sweeps outward from chest">
+                    🥋 Start Match
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('stop_match')" title="Arm raised straight up">
+                    ✋ Stop Match
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('2_points')" title="2 fingers at 45° angle">
+                    ✌️ 2 Points
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('3_points')" title="3 fingers (index + middle + ring)">
+                    🤟 3 Points
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('4_points')" title="4 fingers (no thumb)">
+                    🖐️ 4 Points
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('advantage')" title="Arm out to side, palm forward, L shape">
+                    👍 Advantage
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('1st_penalty')" title="Point with index finger at athlete">
+                    ☝️ 1st Penalty
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('2nd_penalty')" title="Show 2 fingers, then advantage to opponent">
+                    ✌️ 2nd Penalty
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('3rd_penalty')" title="Show 3 fingers, then 2 points to opponent">
+                    🤟 3rd Penalty
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('disqualification')" title="Cross both arms in X in front of chest">
+                    ❌ Disqualification
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('resume_standing')" title="Both arms motion upward">
+                    👐 Resume Standing
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('resume_ground')" title="Point to ground where action stopped">
+                    👇 Resume Ground
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('call_medical')" title="Wave arm toward sidelines">
+                    🏥 Call Medical
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('fix_gi')" title="Mimic belt-tightening motion">
+                    👕 Fix Gi/Belt
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('verbal_tap')" title="Point to athlete, stop immediately">
+                    🗣️ Verbal Tap
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('end_match')" title="Raise both arms up, verbal Tempo!">
+                    ⏰ End Match
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('declare_winner')" title="Raise winner's wrist">
+                    🏆 Declare Winner
+                </button>
+                <button class="btn btn-gesture" onclick="labelGesture('coach_warning')" title="Point to coach's corner and wave">
+                    👨‍🏫 Coach Warning
+                </button>
+                <button class="btn btn-gesture btn-secondary" onclick="labelGesture('none')">
+                    ⚫ No Gesture
+                </button>
+            </div>
+        </div>
+        
+        <!-- File Browser -->
+        <div class="feature-card mt-3">
+            <h3><i class="fas fa-folder"></i> Video Files</h3>
+            <div id="files-list" class="files-container">
+                <p class="text-muted">Loading files...</p>
+            </div>
+            <button class="btn btn-info-custom btn-sm mt-2" onclick="refreshFiles()">
+                <i class="fas fa-refresh"></i> Refresh
+            </button>
+        </div>
+        
+        <!-- Saved Work Browser -->
+        <div class="feature-card mt-3">
+            <h3><i class="fas fa-save"></i> Saved Work</h3>
+            <div id="saved-work-list" class="files-container">
+                <p class="text-muted">Loading saved labels...</p>
+            </div>
+            <button class="btn btn-success-custom btn-sm mt-2" onclick="refreshSavedWork()">
+                <i class="fas fa-refresh"></i> Refresh Saved Work
+            </button>
+            <button class="btn btn-warning-custom btn-sm mt-2" onclick="autoSaveLabels()">
+                <i class="fas fa-save"></i> Auto-Save Current Labels
+            </button>
+        </div>
+        
+        <!-- Stats -->
+        <div class="feature-card mt-3">
+            <h3><i class="fas fa-chart-bar"></i> Session Stats</h3>
+            <div class="stats">
+                <div class="stat-row">
+                    <span>Labels Created:</span>
+                    <span id="labels-count">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Video Duration:</span>
+                    <span id="video-duration">--:--</span>
+                </div>
+                <div class="stat-row">
+                    <span>Progress:</span>
+                    <span id="labeling-progress">0%</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Help Panel -->
+        <div class="feature-card mt-3">
+            <h3><i class="fas fa-question-circle"></i> Quick Reference</h3>
+            <div class="help-content">
+                <details>
+                    <summary><strong>Gesture Descriptions</strong></summary>
+                    <div class="gesture-help">
+                        <div><strong>🥋 Start Match:</strong> Arm sweeps outward from chest</div>
+                        <div><strong>✋ Stop Match:</strong> Arm raised straight up</div>
+                        <div><strong>✌️ 2 Points:</strong> 2 fingers at 45° angle</div>
+                        <div><strong>🤟 3 Points:</strong> 3 fingers (index + middle + ring)</div>
+                        <div><strong>🖐️ 4 Points:</strong> 4 fingers (no thumb)</div>
+                        <div><strong>👍 Advantage:</strong> Arm out to side, L shape</div>
+                        <div><strong>☝️ Penalties:</strong> Point at athlete, then gesture to opponent</div>
+                        <div><strong>❌ DQ:</strong> Cross arms in X front of chest</div>
+                        <div><strong>👐 Resume Standing:</strong> Both arms motion upward</div>
+                        <div><strong>👇 Resume Ground:</strong> Point to ground</div>
+                        <div><strong>🏥 Medical:</strong> Wave arm toward sidelines</div>
+                        <div><strong>👕 Fix Gi:</strong> Belt-tightening motion</div>
+                        <div><strong>⏰ End Match:</strong> Raise both arms up</div>
+                        <div><strong>🏆 Winner:</strong> Raise winner's wrist</div>
+                    </div>
+                </details>
+                <details class="mt-2">
+                    <summary><strong>Keyboard Shortcuts</strong></summary>
+                    <div class="shortcut-help">
+                        <div><kbd>Space</kbd> Play/Pause</div>
+                        <div><kbd>←</kbd> <kbd>→</kbd> Skip 5s</div>
+                        <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Points</div>
+                        <div><kbd>A</kbd> Advantage</div>
+                        <div><kbd>S</kbd> Start Match</div>
+                        <div><kbd>T</kbd> Stop Match</div>
+                        <div><kbd>P</kbd> Penalty</div>
+                        <div><kbd>M</kbd> Medical</div>
+                        <div><kbd>G</kbd> Fix Gi</div>
+                        <div><kbd>E</kbd> End Match</div>
+                        <div><kbd>W</kbd> Winner</div>
+                    </div>
+                </details>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.video-container {
+    position: relative;
+    background: #000;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.quick-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.time-display {
+    font-family: monospace;
+    font-size: 1.1em;
+    color: #fff;
+    background: rgba(0,0,0,0.2);
+    padding: 8px 12px;
+    border-radius: 5px;
+}
+
+.gesture-buttons {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+}
+
+.btn-gesture {
+    background: rgba(0, 123, 255, 0.2);
+    border: 1px solid rgba(0, 123, 255, 0.5);
+    color: #007bff;
+    padding: 10px;
+    text-align: left;
+    transition: all 0.3s ease;
+    font-size: 0.9em;
+}
+
+.btn-gesture:hover {
+    background: rgba(0, 123, 255, 0.4);
+    color: #fff;
+    transform: translateY(-2px);
+}
+
+.btn-gesture.recently-used {
+    background: rgba(40, 167, 69, 0.3);
+    border-color: #28a745;
+    color: #28a745;
+    animation: pulse 1s ease-in-out;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+.labels-container {
+    max-height: 300px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.1);
+    border-radius: 5px;
+    padding: 10px;
+}
+
+.label-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 5px;
+    padding: 8px;
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.label-time {
+    font-family: monospace;
+    color: #ffd700;
+    font-weight: bold;
+}
+
+.label-gesture {
+    color: #28a745;
+    font-weight: bold;
+}
+
+.files-container {
+    max-height: 150px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.1);
+    border-radius: 5px;
+    padding: 10px;
+}
+
+.file-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 3px;
+    padding: 5px 8px;
+    margin-bottom: 3px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 0.85em;
+}
+
+.file-item:hover {
+    background: rgba(255,255,255,0.1);
+}
+
+.stats {
+    background: rgba(0,0,0,0.1);
+    border-radius: 5px;
+    padding: 10px;
+}
+
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+}
+</style>
+
+<script>
+let currentVideo = null;
+let labels = [];
+let labelId = 0;
+let loadedVideos = new Set(); // Track loaded video IDs to prevent duplicates
+
+async function loadVideo() {
+    showToast('💡 Tip: Click on a video file below to load it, or the IBJJF video is already loaded!');
+}
+
+function handleUrlKeypress(event) {
+    if (event.key === 'Enter') {
+        loadYouTubeVideo();
+    }
+}
+
+function extractVideoId(url) {
+    // Extract YouTube video ID from various URL formats
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+    const match = url.match(regExp);
+    return match && match[2].length === 11 ? match[2] : null;
+}
+
+async function loadYouTubeVideo() {
+    const url = document.getElementById('youtube-url').value.trim();
+    if (!url) {
+        showToast('❌ Please enter a YouTube URL', 'error');
+        return;
+    }
+    
+    // Extract video ID and check for duplicates
+    const videoId = extractVideoId(url);
+    if (!videoId) {
+        showToast('❌ Invalid YouTube URL format', 'error');
+        return;
+    }
+    
+    if (loadedVideos.has(videoId)) {
+        showToast('⚠️ This video is already downloaded', 'warning');
+        return;
+    }
+    
+    // Show loading state
+    const btn = document.getElementById('load-btn');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+    btn.disabled = true;
+    
+    try {
+        showToast('📥 Downloading video...', 'info');
+        
+        const response = await fetch('/youtube_simple_download', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: url })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            // Add to loaded videos set
+            loadedVideos.add(videoId);
+            
+            // Clear URL input
+            document.getElementById('youtube-url').value = '';
+            
+            // Refresh file list to show new video
+            await refreshFiles();
+            
+            showToast(`✅ Downloaded: ${result.title || 'Video'}`, 'success');
+            
+            // Auto-load the new video if no video is currently loaded
+            if (!currentVideo && result.filename) {
+                loadVideoFile('downloads/' + result.filename);
+            }
+        } else {
+            showToast(`❌ Download failed: ${result.error}`, 'error');
+        }
+    } catch (error) {
+        showToast(`❌ Error: ${error.message}`, 'error');
+        console.error('YouTube download error:', error);
+    } finally {
+        // Reset button
+        btn.innerHTML = '<i class="fas fa-download"></i> Load Video';
+        btn.disabled = false;
+    }
+}
+
+function playPause() {
+    const video = document.getElementById('main-video');
+    const btn = document.getElementById('play-btn');
+    
+    if (video.paused) {
+        video.play();
+        btn.textContent = '⏸️ Pause';
+    } else {
+        video.pause();
+        btn.textContent = '▶️ Play';
+    }
+}
+
+function skipBack() {
+    const video = document.getElementById('main-video');
+    video.currentTime = Math.max(0, video.currentTime - 5);
+}
+
+function skipForward() {
+    const video = document.getElementById('main-video');
+    video.currentTime = Math.min(video.duration, video.currentTime + 5);
+}
+
+function changeSpeed() {
+    const video = document.getElementById('main-video');
+    const speed = document.getElementById('playback-speed').value;
+    video.playbackRate = parseFloat(speed);
+}
+
+function labelGesture(gestureType) {
+    const video = document.getElementById('main-video');
+    if (!video.src) {
+        alert('Please load a video first');
+        return;
+    }
+    
+    const currentTime = video.currentTime;
+    const label = {
+        id: ++labelId,
+        time: currentTime,
+        gesture: gestureType,
+        video: currentVideo?.title || 'Unknown Video',
+        timestamp: new Date().toLocaleTimeString()
+    };
+    
+    labels.push(label);
+    displayLabels();
+    updateStats();
+    
+    // Visual feedback
+    const button = event.target;
+    button.classList.add('recently-used');
+    setTimeout(() => button.classList.remove('recently-used'), 2000);
+    
+    // Auto-pause for quick labeling
+    if (!video.paused) {
+        video.pause();
+        document.getElementById('play-btn').textContent = '▶️ Play';
+    }
+    
+    // Flash success
+    showToast(`✅ Labeled: ${formatGestureName(gestureType)} at ${formatTime(currentTime)}`);
+}
+
+function displayLabels() {
+    const container = document.getElementById('labels-list');
+    
+    if (labels.length === 0) {
+        container.innerHTML = '<p class="text-muted">No labels saved yet. Pause video and click gesture buttons to save labels.</p>';
+        return;
+    }
+    
+    // Sort by time
+    const sortedLabels = [...labels].sort((a, b) => a.time - b.time);
+    
+    container.innerHTML = sortedLabels.map(label => `
+        <div class="label-item">
+            <div>
+                <span class="label-time">${formatTime(label.time)}</span>
+                <span class="label-gesture">${formatGestureName(label.gesture)}</span>
+            </div>
+            <div>
+                <button class="btn btn-sm btn-outline-info" onclick="jumpToLabel(${label.time})">
+                    <i class="fas fa-play"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteLabel(${label.id})">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function jumpToLabel(time) {
+    const video = document.getElementById('main-video');
+    video.currentTime = time;
+}
+
+function deleteLabel(labelId) {
+    labels = labels.filter(l => l.id !== labelId);
+    displayLabels();
+    updateStats();
+}
+
+function formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+function formatGestureName(gesture) {
+    return gesture.replace(/_/g, ' ').replace(/\\b\\w/g, l => l.toUpperCase());
+}
+
+function updateStats() {
+    document.getElementById('labels-count').textContent = labels.length;
+    
+    const video = document.getElementById('main-video');
+    if (video.duration) {
+        const coverage = (labels.length / (video.duration / 10)) * 100; // Estimate coverage
+        document.getElementById('labeling-progress').textContent = Math.min(100, coverage).toFixed(1) + '%';
+    }
+}
+
+function updateProgress() {
+    // Update progress based on video time
+    const video = document.getElementById('main-video');
+    if (video.duration) {
+        const progress = (video.currentTime / video.duration) * 100;
+        // You can add a progress bar here if needed
+    }
+}
+
+async function exportLabels() {
+    if (labels.length === 0) {
+        alert('No labels to export');
+        return;
+    }
+    
+    const data = {
+        video: currentVideo?.title || 'Unknown Video',
+        filename: currentVideo?.filename || 'unknown.mp4',
+        labels: labels,
+        created: new Date().toISOString()
+    };
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `labels_${currentVideo?.filename || 'video'}_${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    showToast(`📋 Exported ${labels.length} labels`);
+}
+
+async function trainModel() {
+    if (labels.length < 5) {
+        alert('Need at least 5 labels to train model');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/train_from_labels', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                labels: labels,
+                video: currentVideo
+            })
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+            showToast(`🧠 Training completed! Accuracy: ${result.accuracy}%`);
+        } else {
+            alert('Training failed: ' + result.error);
+        }
+    } catch (error) {
+        alert('Training error: ' + error.message);
+    }
+}
+
+async function refreshFiles() {
+    try {
+        const response = await fetch('/browse_files');
+        const result = await response.json();
+        
+        const container = document.getElementById('files-list');
+        
+        if (!result.success || (result.downloads.length === 0 && result.clips.length === 0)) {
+            container.innerHTML = '<p class="text-muted">No video files found</p>';
+            return;
+        }
+        
+        let html = '';
+        
+        if (result.downloads.length > 0) {
+            html += '<strong>Downloaded Videos:</strong><br>';
+            result.downloads.forEach(file => {
+                const isIBJJF = file.name === '1iJWvTMAr3Y.mp4';
+                const className = isIBJJF ? 'file-item selected' : 'file-item';
+                const label = isIBJJF ? `${file.name} ⭐ IBJJF` : file.name;
+                html += `<div class="${className}" onclick="loadVideoFile('downloads/${file.name}')">${label}</div>`;
+            });
+        }
+        
+        if (result.clips.length > 0) {
+            html += '<strong>Video Clips:</strong><br>';
+            result.clips.forEach(file => {
+                html += `<div class="file-item" onclick="loadVideoFile('clips/${file.name}')">${file.name}</div>`;
+            });
+        }
+        
+        container.innerHTML = html;
+        
+    } catch (error) {
+        console.error('Error refreshing files:', error);
+    }
+}
+
+function loadVideoFile(path) {
+    const video = document.getElementById('main-video');
+    video.src = '/static/' + path;
+    
+    currentVideo = {
+        title: path.split('/').pop(),
+        filename: path.split('/').pop()
+    };
+    
+    document.getElementById('video-url').value = video.src;
+    
+    video.onloadedmetadata = function() {
+        document.getElementById('video-duration').textContent = formatTime(video.duration);
+        updateProgress();
+    };
+}
+
+function showToast(message, type = 'success') {
+    // Enhanced toast notification with different types
+    const colors = {
+        success: 'rgba(40, 167, 69, 0.9)',
+        error: 'rgba(220, 53, 69, 0.9)',
+        warning: 'rgba(255, 193, 7, 0.9)',
+        info: 'rgba(23, 162, 184, 0.9)'
+    };
+    
+    const toast = document.createElement('div');
+    toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${colors[type] || colors.success};
+        color: white;
+        padding: 12px 20px;
+        border-radius: 5px;
+        z-index: 1000;
+        animation: slideIn 0.3s ease;
+        max-width: 300px;
+        word-wrap: break-word;
+    `;
+    toast.textContent = message;
+    
+    const style = document.createElement('style');
+    style.textContent = '@keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }';
+    document.head.appendChild(style);
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.remove();
+        style.remove();
+    }, 3000);
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    if (e.target.tagName === 'INPUT') return; // Don't interfere with input fields
+    
+    switch(e.code) {
+        case 'Space':
+            e.preventDefault();
+            playPause();
+            break;
+        case 'ArrowLeft':
+            e.preventDefault();
+            skipBack();
+            break;
+        case 'ArrowRight':
+            e.preventDefault();
+            skipForward();
+            break;
+        case 'Digit1':
+            e.preventDefault();
+            labelGesture('2_points');
+            break;
+        case 'Digit2':
+            e.preventDefault();
+            labelGesture('3_points');
+            break;
+        case 'Digit3':
+            e.preventDefault();
+            labelGesture('4_points');
+            break;
+        case 'KeyA':
+            e.preventDefault();
+            labelGesture('advantage');
+            break;
+        case 'KeyS':
+            e.preventDefault();
+            labelGesture('start_match');
+            break;
+        case 'KeyP':
+            e.preventDefault();
+            labelGesture('1st_penalty');
+            break;
+        case 'KeyT':
+            e.preventDefault();
+            labelGesture('stop_match');
+            break;
+        case 'KeyM':
+            e.preventDefault();
+            labelGesture('call_medical');
+            break;
+        case 'KeyG':
+            e.preventDefault();
+            labelGesture('fix_gi');
+            break;
+        case 'KeyE':
+            e.preventDefault();
+            labelGesture('end_match');
+            break;
+        case 'KeyW':
+            e.preventDefault();
+            labelGesture('declare_winner');
+            break;
+    }
+});
+
+async function initializeLoadedVideos() {
+    // Populate loaded videos set from existing downloads
+    try {
+        const response = await fetch('/browse_files');
+        const result = await response.json();
+        
+        if (result.success && result.downloads) {
+            result.downloads.forEach(file => {
+                // Try to extract video ID from filename
+                const videoId = extractVideoId(file.name) || 
+                              file.name.replace(/\.[^/.]+$/, ""); // Remove extension as fallback
+                if (videoId && videoId.length >= 10) { // Reasonable video ID length
+                    loadedVideos.add(videoId);
+                }
+            });
+            console.log(`Initialized with ${loadedVideos.size} existing videos`);
+        }
+    } catch (error) {
+        console.error('Error initializing loaded videos:', error);
+    }
+}
+
+async function refreshSavedWork() {
+    try {
+        const response = await fetch('/browse_saved_labels');
+        const result = await response.json();
+        
+        const container = document.getElementById('saved-work-list');
+        
+        if (!result.success || !result.labels || result.labels.length === 0) {
+            container.innerHTML = '<p class="text-muted">No saved labels found</p>';
+            return;
+        }
+        
+        let html = '<strong>Saved Label Files:</strong><br>';
+        result.labels.forEach(file => {
+            const date = new Date(file.created).toLocaleString();
+            const gestures = file.gesture_count || 'Unknown';
+            html += `
+                <div class="saved-file-item" onclick="loadSavedLabels('${file.filename}')">
+                    <div class="file-name">${file.display_name}</div>
+                    <div class="file-info">
+                        <small>${gestures} gestures • ${date}</small>
+                    </div>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+        
+    } catch (error) {
+        console.error('Error refreshing saved work:', error);
+        document.getElementById('saved-work-list').innerHTML = 
+            '<p class="text-danger">Error loading saved work</p>';
+    }
+}
+
+async function autoSaveLabels() {
+    if (labels.length === 0) {
+        showToast('⚠️ No labels to save yet', 'warning');
+        return;
+    }
+    
+    try {
+        const saveData = {
+            video: currentVideo?.title || 'Unknown Video',
+            filename: currentVideo?.filename || 'unknown.mp4',
+            labels: labels,
+            created: new Date().toISOString(),
+            type: 'manual_labeling_autosave'
+        };
+        
+        const response = await fetch('/save_labels_server', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(saveData)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showToast(`✅ Auto-saved ${labels.length} labels to server`, 'success');
+            // Refresh saved work display
+            refreshSavedWork();
+        } else {
+            showToast(`❌ Auto-save failed: ${result.error}`, 'error');
+        }
+    } catch (error) {
+        showToast(`❌ Auto-save error: ${error.message}`, 'error');
+        console.error('Auto-save error:', error);
+    }
+}
+
+function loadSavedLabels(filename) {
+    // This could load previous labels for editing
+    showToast(`📂 Saved work: ${filename}`, 'info');
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    refreshFiles();
+    updateStats();
+    
+    // Initialize loaded videos set with existing files
+    initializeLoadedVideos();
+    
+    // Auto-load IBJJF video if available
+    setTimeout(() => {
+        const ibjjfFile = {
+            name: '1iJWvTMAr3Y.mp4',
+            path: 'downloads/1iJWvTMAr3Y.mp4',
+            size: '16.6 MB'
+        };
+        loadVideoFile('downloads/1iJWvTMAr3Y.mp4');
+        showToast('🎬 IBJJF video loaded! Start labeling gestures.');
+    }, 1000);
+    
+    // Show keyboard shortcuts help
+    console.log(`
+🎮 KEYBOARD SHORTCUTS:
+Space - Play/Pause
+← → - Skip back/forward 5s
+1, 2, 3 - Label 2/3/4 points
+A - Advantage
+S - Start Match
+T - Stop Match  
+P - Penalty
+M - Medical
+G - Fix Gi
+E - End Match
+W - Winner
+    `);
+});
+</script>
+{% endblock %}

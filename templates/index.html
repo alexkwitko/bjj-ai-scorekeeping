@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}BJJ AI Scorekeeping System - Home{% endblock %}
+
+{% block page_title %}<i class="fas fa-trophy"></i> BJJ AI Scorekeeping System{% endblock %}
+
+{% block page_description %}Advanced AI-powered Brazilian Jiu-Jitsu scoring and referee gesture recognition system{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="feature-card">
+            <h3><i class="fas fa-info-circle"></i> Welcome to BJJ AI System</h3>
+            <p>This system uses advanced AI to detect referee gestures and automatically score BJJ matches. Choose from the options below to get started.</p>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Detection & Testing Section -->
+    <div class="col-12">
+        <h2 class="mb-4"><i class="fas fa-play-circle"></i> Detection & Testing</h2>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-hand-paper"></i> Detection Test</h3>
+            <p>Test gesture recognition, finger counting, arm detection, and referee identification</p>
+            <a href="/detection" class="btn btn-primary-custom">Start Detection Test</a>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-play"></i> Video Simulation</h3>
+            <p>Simulate scoring with video URLs - test AI without live camera</p>
+            <a href="/video_simulation" class="btn btn-primary-custom">Start Simulation</a>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-record-vinyl"></i> Gesture Recording</h3>
+            <p>Record and save new gesture samples for training</p>
+            <a href="/gesture_recording" class="btn btn-primary-custom">Record Gestures</a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Video Labeling Section -->
+    <div class="col-12">
+        <h2 class="mb-4"><i class="fas fa-hand-pointer"></i> Video Labeling</h2>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-hand-pointer"></i> Manual Video Labeler</h3>
+            <p>Download YouTube videos, play in browser, manually label gestures quickly</p>
+            <a href="/youtube_trainer" class="btn btn-warning-custom">Manual Labeling</a>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-robot"></i> Auto Video Labeler</h3>
+            <p>System automatically detects gestures, you review and correct the labels</p>
+            <a href="/youtube_auto_extractor" class="btn btn-success-custom">Auto Labeling</a>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-film"></i> Saved Clips & Labels</h3>
+            <p>View timeline of saved labels and extract clips for training</p>
+            <a href="/saved_clips_viewer" class="btn btn-info-custom">View Saved Work</a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Training & AI Section -->
+    <div class="col-12">
+        <h2 class="mb-4"><i class="fas fa-graduation-cap"></i> Training & AI</h2>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-moon"></i> Nightly Auto Training</h3>
+            <p>Automated YouTube video training system that runs while you sleep</p>
+            <a href="/nightly_training" class="btn btn-primary-custom">Manage Training</a>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-chart-line"></i> Model Quality</h3>
+            <p>Monitor and improve AI model performance and accuracy</p>
+            <a href="/model_quality" class="btn btn-warning-custom">View Quality</a>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-hand-rock"></i> Hand Calibration</h3>
+            <p>Calibrate hand detection and gesture recognition settings</p>
+            <a href="/finger_calibration" class="btn btn-primary-custom">Calibrate</a>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-trophy"></i> IBJJF Analysis</h3>
+            <p>Analyze IBJJF competition videos and referee patterns</p>
+            <a href="/ibjjf_analysis" class="btn btn-primary-custom">Analyze</a>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-cogs"></i> Admin Panel</h3>
+            <p>System administration and configuration management</p>
+            <a href="/admin" class="btn btn-secondary">Open Admin</a>
+        </div>
+    </div>
+</div>
+
+
+<div class="row">
+    <!-- System Section -->
+    <div class="col-12">
+        <h2 class="mb-4"><i class="fas fa-server"></i> System</h2>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="feature-card">
+            <h3><i class="fas fa-heartbeat"></i> System Status</h3>
+            <p>Monitor system health, performance, and component status</p>
+            <a href="/system_status" class="btn btn-primary-custom">View Status</a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="feature-card">
+            <h3><i class="fas fa-info-circle"></i> Quick Start Guide</h3>
+            <p>New to the system? Here's how to get started:</p>
+            <ol>
+                <li><strong>Test gesture detection:</strong> Start with "Detection Test" to test your camera and hand detection</li>
+                <li><strong>Label training videos:</strong> Use "Manual Labeler" to download YouTube videos and add gesture labels</li>
+                <li><strong>View your progress:</strong> Check "Saved Clips & Labels" to see your labeled data with timeline</li>
+                <li><strong>Monitor system:</strong> Check "System Status" for system health and performance</li>
+            </ol>
+            <div class="mt-3">
+                <a href="/detection" class="btn btn-success-custom me-2">Start with Detection Test</a>
+                <a href="/youtube_trainer" class="btn btn-warning-custom">Try Manual Labeler</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

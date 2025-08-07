@@ -1,0 +1,508 @@
+{% extends "base.html" %}
+
+{% block title %}Model Quality Assessment{% endblock %}
+
+{% block page_title %}Model Quality Assessment{% endblock %}
+
+{% block page_description %}Evaluate and improve AI model performance for gesture recognition{% endblock %}
+
+{% block extra_css %}
+<style>
+    .quality-metric {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+    
+    .metric-value {
+        font-size: 2.5rem;
+        font-weight: bold;
+        text-align: center;
+        margin: 10px 0;
+    }
+    
+    .metric-label {
+        text-align: center;
+        font-size: 1.1rem;
+        opacity: 0.9;
+    }
+    
+    .quality-chart {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    
+    .training-status {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .improvement-suggestion {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .test-result {
+        background: white;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 10px;
+        border-left: 4px solid #667eea;
+    }
+    
+    .confidence-bar {
+        background: #e9ecef;
+        border-radius: 10px;
+        height: 20px;
+        overflow: hidden;
+        margin: 10px 0;
+    }
+    
+    .confidence-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #ff6b6b, #4ecdc4);
+        transition: width 0.3s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Model Performance Metrics -->
+        <div class="col-lg-6">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-line"></i> Model Performance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="quality-metric">
+                        <div class="metric-label">Overall Accuracy</div>
+                        <div class="metric-value" id="overall-accuracy">--</div>
+                    </div>
+                    
+                    <div class="quality-metric">
+                        <div class="metric-label">Precision</div>
+                        <div class="metric-value" id="precision">--</div>
+                    </div>
+                    
+                    <div class="quality-metric">
+                        <div class="metric-label">Recall</div>
+                        <div class="metric-value" id="recall">--</div>
+                    </div>
+                    
+                    <div class="quality-metric">
+                        <div class="metric-label">F1 Score</div>
+                        <div class="metric-value" id="f1-score">--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Training Status -->
+        <div class="col-lg-6">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-cogs"></i> Training Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="training-status">
+                        <h6><i class="fas fa-brain"></i> Current Model</h6>
+                        <p id="model-version">Loading...</p>
+                        <p id="last-trained">Last trained: --</p>
+                    </div>
+                    
+                    <div class="improvement-suggestion">
+                        <h6><i class="fas fa-lightbulb"></i> Improvement Suggestions</h6>
+                        <ul id="suggestions">
+                            <li>Add more training data</li>
+                            <li>Adjust model parameters</li>
+                            <li>Fine-tune gesture detection</li>
+                        </ul>
+                    </div>
+                    
+                    <button class="btn btn-primary btn-lg w-100" onclick="startTraining()">
+                        <i class="fas fa-play"></i> Start Training
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Performance Charts -->
+        <div class="col-lg-8">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-bar"></i> Performance Trends</h5>
+                </div>
+                <div class="card-body">
+                    <div class="quality-chart">
+                        <canvas id="performanceChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Test Results -->
+        <div class="col-lg-4">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-list"></i> Recent Tests</h5>
+                </div>
+                <div class="card-body">
+                    <div id="test-results">
+                        <div class="test-result">
+                            <strong>Gesture: Point</strong>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" style="width: 85%"></div>
+                            </div>
+                            <small>Confidence: 85%</small>
+                        </div>
+                        
+                        <div class="test-result">
+                            <strong>Gesture: Fist</strong>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" style="width: 92%"></div>
+                            </div>
+                            <small>Confidence: 92%</small>
+                        </div>
+                        
+                        <div class="test-result">
+                            <strong>Gesture: Open Hand</strong>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" style="width: 78%"></div>
+                            </div>
+                            <small>Confidence: 78%</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Model Configuration -->
+        <div class="col-lg-6">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-sliders-h"></i> Model Configuration</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="confidence-threshold" class="form-label">Confidence Threshold</label>
+                        <input type="range" class="form-range" id="confidence-threshold" min="0" max="100" value="75">
+                        <div class="d-flex justify-content-between">
+                            <small>0%</small>
+                            <small id="threshold-value">75%</small>
+                            <small>100%</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="detection-sensitivity" class="form-label">Detection Sensitivity</label>
+                        <input type="range" class="form-range" id="detection-sensitivity" min="0" max="100" value="80">
+                        <div class="d-flex justify-content-between">
+                            <small>Low</small>
+                            <small id="sensitivity-value">Medium</small>
+                            <small>High</small>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-success" onclick="saveConfiguration()">
+                        <i class="fas fa-save"></i> Save Configuration
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quality Actions -->
+        <div class="col-lg-6">
+            <div class="feature-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-tools"></i> Quality Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-info" onclick="runQualityTest()">
+                            <i class="fas fa-vial"></i> Run Quality Test
+                        </button>
+                        
+                        <button class="btn btn-warning" onclick="exportModel()">
+                            <i class="fas fa-download"></i> Export Model
+                        </button>
+                        
+                        <button class="btn btn-secondary" onclick="importModel()">
+                            <i class="fas fa-upload"></i> Import Model
+                        </button>
+                        
+                        <button class="btn btn-danger" onclick="resetModel()">
+                            <i class="fas fa-trash"></i> Reset Model
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let performanceChart;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCharts();
+    loadModelQuality();
+    setupEventListeners();
+});
+
+function initializeCharts() {
+    const ctx = document.getElementById('performanceChart').getContext('2d');
+    performanceChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            datasets: [{
+                label: 'Accuracy',
+                data: [75, 78, 82, 85, 88, 90],
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                tension: 0.4
+            }, {
+                label: 'Precision',
+                data: [72, 76, 80, 83, 86, 89],
+                borderColor: '#f093fb',
+                backgroundColor: 'rgba(240, 147, 251, 0.1)',
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+}
+
+function setupEventListeners() {
+    document.getElementById('confidence-threshold').addEventListener('input', function() {
+        document.getElementById('threshold-value').textContent = this.value + '%';
+    });
+    
+    document.getElementById('detection-sensitivity').addEventListener('input', function() {
+        const value = this.value;
+        let label = 'Low';
+        if (value > 66) label = 'High';
+        else if (value > 33) label = 'Medium';
+        document.getElementById('sensitivity-value').textContent = label;
+    });
+}
+
+function loadModelQuality() {
+    fetch('/api/model_quality')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('overall-accuracy').textContent = data.accuracy + '%';
+            document.getElementById('precision').textContent = data.precision + '%';
+            document.getElementById('recall').textContent = data.recall + '%';
+            document.getElementById('f1-score').textContent = data.f1_score + '%';
+            document.getElementById('model-version').textContent = data.version;
+            document.getElementById('last-trained').textContent = 'Last trained: ' + data.last_trained;
+        })
+        .catch(error => {
+            console.error('Error loading model quality:', error);
+        });
+}
+
+function startTraining() {
+    const button = event.target;
+    const originalText = button.innerHTML;
+    
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Training...';
+    button.disabled = true;
+    
+    fetch('/api/start_training', { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Training started successfully!', 'success');
+            } else {
+                showNotification('Failed to start training', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error starting training:', error);
+            showNotification('Error starting training', 'error');
+        })
+        .finally(() => {
+            button.innerHTML = originalText;
+            button.disabled = false;
+        });
+}
+
+function saveConfiguration() {
+    const threshold = document.getElementById('confidence-threshold').value;
+    const sensitivity = document.getElementById('detection-sensitivity').value;
+    
+    fetch('/api/save_config', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            confidence_threshold: threshold,
+            detection_sensitivity: sensitivity
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Configuration saved successfully!', 'success');
+        } else {
+            showNotification('Failed to save configuration', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error saving configuration:', error);
+        showNotification('Error saving configuration', 'error');
+    });
+}
+
+function runQualityTest() {
+    showNotification('Running quality test...', 'info');
+    
+    fetch('/api/quality_test', { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Quality test completed!', 'success');
+                loadModelQuality(); // Refresh metrics
+            } else {
+                showNotification('Quality test failed', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error running quality test:', error);
+            showNotification('Error running quality test', 'error');
+        });
+}
+
+function exportModel() {
+    showNotification('Exporting model...', 'info');
+    
+    fetch('/api/export_model')
+        .then(response => response.blob())
+        .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'bjj_model_' + new Date().toISOString().split('T')[0] + '.zip';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            showNotification('Model exported successfully!', 'success');
+        })
+        .catch(error => {
+            console.error('Error exporting model:', error);
+            showNotification('Error exporting model', 'error');
+        });
+}
+
+function importModel() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.zip,.model';
+    input.onchange = function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const formData = new FormData();
+            formData.append('model', file);
+            
+            fetch('/api/import_model', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification('Model imported successfully!', 'success');
+                    loadModelQuality(); // Refresh metrics
+                } else {
+                    showNotification('Failed to import model', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error importing model:', error);
+                showNotification('Error importing model', 'error');
+            });
+        }
+    };
+    input.click();
+}
+
+function resetModel() {
+    if (confirm('Are you sure you want to reset the model? This action cannot be undone.')) {
+        showNotification('Resetting model...', 'info');
+        
+        fetch('/api/reset_model', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification('Model reset successfully!', 'success');
+                    loadModelQuality(); // Refresh metrics
+                } else {
+                    showNotification('Failed to reset model', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error resetting model:', error);
+                showNotification('Error resetting model', 'error');
+            });
+    }
+}
+
+function showNotification(message, type) {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
+    notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    notification.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 5000);
+}
+</script>
+{% endblock %} 

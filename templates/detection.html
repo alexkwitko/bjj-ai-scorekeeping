@@ -1,0 +1,707 @@
+{% extends "base.html" %}
+
+{% block title %}Detection Test - BJJ AI System{% endblock %}
+
+{% block page_title %}<i class="fas fa-hand-paper"></i> Detection Test{% endblock %}
+
+{% block page_description %}Test gesture recognition, arm detection, and referee identification{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Video Section -->
+    <div class="col-lg-8">
+        <div class="feature-card">
+            <h3><i class="fas fa-video"></i> Camera Feed</h3>
+            <div class="video-container" style="position: relative;">
+                <video id="video" width="100%" height="480" autoplay style="background: #000; border-radius: 10px;"></video>
+                <canvas id="canvas" width="640" height="480" style="display:none;"></canvas>
+                <canvas id="overlay-canvas" width="640" height="480" style="position: absolute; top: 0; left: 0; pointer-events: none; border-radius: 10px;"></canvas>
+            </div>
+            
+            <div class="controls mt-3">
+                <button onclick="startDetection()" class="btn btn-success-custom">
+                    <i class="fas fa-play"></i> Start Detection
+                </button>
+                <button onclick="stopDetection()" class="btn btn-danger-custom">
+                    <i class="fas fa-stop"></i> Stop Detection
+                </button>
+                <button onclick="testOnce()" class="btn btn-primary-custom">
+                    <i class="fas fa-camera"></i> Test Once
+                </button>
+                <button onclick="clearResults()" class="btn btn-secondary">
+                    <i class="fas fa-trash"></i> Clear Log
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Detection Results -->
+    <div class="col-lg-4">
+        <!-- Main Detection -->
+        <div class="feature-card mb-3">
+            <h4><i class="fas fa-hand-paper"></i> Gesture Detection</h4>
+            <div class="detection-display">
+                <div class="detection-item">
+                    <span class="label">Status:</span>
+                    <span class="value" id="detection-status">Not detecting</span>
+                </div>
+                <div class="detection-item" id="gesture-display" style="display:none;">
+                    <span class="label">Gesture:</span>
+                    <span class="value gesture-value" id="gesture-type">None</span>
+                </div>
+                <div class="detection-item" id="finger-display" style="display:none;">
+                    <span class="label">Fingers:</span>
+                    <span class="value finger-value" id="finger-count">0</span>
+                </div>
+                <div class="detection-item">
+                    <span class="label">Confidence:</span>
+                    <span class="value" id="confidence">0%</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Model Status -->
+        <div class="feature-card mb-3">
+            <h4><i class="fas fa-brain"></i> AI Model Status</h4>
+            <div class="detection-display">
+                <div class="detection-item">
+                    <span class="label">Model:</span>
+                    <span class="value" id="model-status">Loading...</span>
+                </div>
+                <div class="detection-item">
+                    <span class="label">Using AI:</span>
+                    <span class="value" id="model-prediction">No</span>
+                </div>
+                <div class="detection-item">
+                    <span class="label">Gestures:</span>
+                    <span class="value" id="trained-gestures">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Arm Detection -->
+        <div class="feature-card mb-3">
+            <h4><i class="fas fa-user-tie"></i> Referee Detection</h4>
+            <div class="detection-display">
+                <div class="detection-item">
+                    <span class="label">Arm Side:</span>
+                    <span class="value" id="arm-side">None</span>
+                </div>
+                <div class="detection-item">
+                    <span class="label">Bracelet:</span>
+                    <span class="value" id="bracelet-status">No</span>
+                </div>
+                <div class="detection-item" id="bracelet-color-row" style="display:none;">
+                    <span class="label">Bracelet Color:</span>
+                    <span class="value" id="bracelet-color">-</span>
+                </div>
+                <div class="detection-item">
+                    <span class="label">Watch:</span>
+                    <span class="value" id="watch-status">No</span>
+                </div>
+                <div class="detection-item" id="watch-color-row" style="display:none;">
+                    <span class="label">Watch Color:</span>
+                    <span class="value" id="watch-color">-</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Stats -->
+        <div class="feature-card">
+            <h4><i class="fas fa-chart-line"></i> Performance</h4>
+            <div class="detection-display">
+                <div class="detection-item">
+                    <span class="label">FPS:</span>
+                    <span class="value" id="fps">0</span>
+                </div>
+                <div class="detection-item">
+                    <span class="label">Detections:</span>
+                    <span class="value" id="detection-count">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DEBUG SECTION -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="feature-card">
+            <h3><i class="fas fa-bug"></i> Debug Information - Live Testing</h3>
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>🖐️ Hand Detection Debug</h5>
+                    <div id="debug-hand-data" class="debug-box">
+                        <div class="debug-item">
+                            <span class="debug-label">Hands Found:</span>
+                            <span class="debug-value" id="debug-hands-count">0</span>
+                        </div>
+                        <div class="debug-item">
+                            <span class="debug-label">Handedness Data:</span>
+                            <span class="debug-value" id="debug-handedness">None</span>
+                        </div>
+                        <div class="debug-item">
+                            <span class="debug-label">Confidence Scores:</span>
+                            <span class="debug-value" id="debug-confidence-scores">None</span>
+                        </div>
+                        <div class="debug-item">
+                            <span class="debug-label">Wrist Positions:</span>
+                            <span class="debug-value" id="debug-wrist-pos">None</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h5>👤 Pose Detection Debug</h5>
+                    <div id="debug-pose-data" class="debug-box">
+                        <div class="debug-item">
+                            <span class="debug-label">Pose Detected:</span>
+                            <span class="debug-value" id="debug-pose-found">No</span>
+                        </div>
+                        <div class="debug-item">
+                            <span class="debug-label">Shoulder Positions:</span>
+                            <span class="debug-value" id="debug-shoulders">None</span>
+                        </div>
+                        <div class="debug-item">
+                            <span class="debug-label">Arm Visibility:</span>
+                            <span class="debug-value" id="debug-arm-visibility">None</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-md-6">
+                    <h5>⌚ Accessory Detection Debug</h5>
+                    <div id="debug-accessory-data" class="debug-box">
+                        <div class="debug-item">
+                            <span class="debug-label">Wrist Region Size:</span>
+                            <span class="debug-value" id="debug-wrist-region">None</span>
+                        </div>
+                        <div class="debug-item">
+                            <span class="debug-label">Dominant Colors:</span>
+                            <span class="debug-value" id="debug-colors">None</span>
+                        </div>
+                        <div class="debug-item">
+                            <span class="debug-label">Color Analysis:</span>
+                            <span class="debug-value" id="debug-color-analysis">None</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h5>🎯 Test Instructions</h5>
+                    <div id="test-instructions" class="debug-box">
+                        <div class="test-step">
+                            <strong>Current Test:</strong> <span id="current-test">Ready to start</span>
+                        </div>
+                        <button onclick="startLeftHandTest()" class="btn btn-sm btn-primary-custom mt-2">Test Left Hand</button>
+                        <button onclick="startRightHandTest()" class="btn btn-sm btn-primary-custom mt-2">Test Right Hand</button>
+                        <button onclick="startBraceletTest()" class="btn btn-sm btn-success-custom mt-2">Test Bracelet</button>
+                        <button onclick="startWatchTest()" class="btn btn-sm btn-warning-custom mt-2">Test Watch</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detection Log -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="feature-card">
+            <h3><i class="fas fa-list"></i> Detection Log</h3>
+            <div id="log" class="detection-log"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+.video-container {
+    background: #1a1a1a;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.detection-display {
+    padding: 10px 0;
+}
+
+.detection-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.detection-item:last-child {
+    border-bottom: none;
+}
+
+.detection-item .label {
+    color: #888;
+    font-size: 0.9em;
+}
+
+.detection-item .value {
+    font-weight: bold;
+    color: #fff;
+}
+
+.gesture-value {
+    color: #4caf50 !important;
+    font-size: 1.2em;
+}
+
+.finger-value {
+    color: #2196f3 !important;
+    font-size: 1.8em;
+}
+
+.detection-log {
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 10px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 5px;
+}
+
+.log-entry {
+    padding: 5px 10px;
+    margin: 5px 0;
+    border-left: 3px solid #666;
+    background: rgba(255,255,255,0.05);
+    font-size: 0.9em;
+}
+
+.log-entry.success {
+    border-left-color: #4caf50;
+}
+
+.log-entry.error {
+    border-left-color: #f44336;
+}
+
+.log-entry.warning {
+    border-left-color: #ff9800;
+}
+
+.controls button {
+    margin: 0 5px;
+}
+
+.debug-box {
+    background: rgba(0,0,0,0.3);
+    border-radius: 5px;
+    padding: 15px;
+    margin: 10px 0;
+    border-left: 4px solid #007bff;
+}
+
+.debug-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.debug-item:last-child {
+    border-bottom: none;
+}
+
+.debug-label {
+    color: #ccc;
+    font-weight: bold;
+    font-size: 0.9em;
+}
+
+.debug-value {
+    color: #fff;
+    font-family: monospace;
+    background: rgba(0,0,0,0.3);
+    padding: 2px 6px;
+    border-radius: 3px;
+    max-width: 60%;
+    overflow-wrap: break-word;
+}
+
+.test-step {
+    background: rgba(255, 215, 0, 0.1);
+    border: 1px solid #ffd700;
+    border-radius: 5px;
+    padding: 10px;
+    margin: 5px 0;
+    color: #ffd700;
+    font-weight: bold;
+}
+</style>
+
+<script>
+let video = document.getElementById('video');
+let canvas = document.getElementById('canvas');
+let ctx = canvas.getContext('2d');
+let overlayCanvas = document.getElementById('overlay-canvas');
+let overlayCtx = overlayCanvas.getContext('2d');
+let detecting = false;
+let frameCount = 0;
+let lastTime = Date.now();
+let detectionCount = 0;
+
+// Start camera
+navigator.mediaDevices.getUserMedia({ video: true })
+    .then(stream => {
+        video.srcObject = stream;
+        addLog('Camera started successfully', 'success');
+        document.getElementById('detection-status').textContent = 'Ready';
+        document.getElementById('detection-status').style.color = '#4caf50';
+    })
+    .catch(err => {
+        addLog('Camera error: ' + err, 'error');
+        document.getElementById('detection-status').textContent = 'Camera error';
+        document.getElementById('detection-status').style.color = '#f44336';
+    });
+
+function startDetection() {
+    detecting = true;
+    document.getElementById('detection-status').textContent = 'Detecting...';
+    document.getElementById('detection-status').style.color = '#2196f3';
+    addLog('Detection started', 'success');
+    detectLoop();
+}
+
+function stopDetection() {
+    detecting = false;
+    document.getElementById('detection-status').textContent = 'Stopped';
+    document.getElementById('detection-status').style.color = '#ff9800';
+    addLog('Detection stopped', 'warning');
+}
+
+function testOnce() {
+    // Capture frame
+    ctx.drawImage(video, 0, 0, 640, 480);
+    let imageData = canvas.toDataURL('image/jpeg');
+    
+    document.getElementById('detection-status').textContent = 'Testing...';
+    
+    // Send to detection endpoint
+    fetch('/detect', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({image: imageData})
+    })
+    .then(response => response.json())
+    .then(data => {
+        updateDisplay(data);
+        updateDebugDisplay(data);
+        drawVisualOverlays(data);
+        
+        // Log the detection
+        if (data.gesture_type && data.gesture_type !== 'none') {
+            addLog(`Gesture detected: ${data.gesture_type}`, 'success');
+        } else if (data.fingers > 0) {
+            addLog(`Fingers detected: ${data.fingers}`, 'success');
+        } else {
+            addLog('No detection', 'warning');
+        }
+    })
+    .catch(err => {
+        addLog('Detection error: ' + err, 'error');
+        document.getElementById('detection-status').textContent = 'Error';
+        document.getElementById('detection-status').style.color = '#f44336';
+    });
+}
+
+function detectLoop() {
+    if (!detecting) return;
+    
+    // Draw current frame
+    ctx.drawImage(video, 0, 0, 640, 480);
+    let imageData = canvas.toDataURL('image/jpeg');
+    
+    // Send to detection endpoint
+    fetch('/detect', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({image: imageData})
+    })
+    .then(response => response.json())
+    .then(data => {
+        updateDisplay(data);
+        updateDebugDisplay(data);
+        drawVisualOverlays(data);
+        
+        // Calculate FPS
+        frameCount++;
+        let now = Date.now();
+        if (now - lastTime > 1000) {
+            document.getElementById('fps').textContent = frameCount;
+            frameCount = 0;
+            lastTime = now;
+        }
+        
+        // Continue loop
+        if (detecting) {
+            requestAnimationFrame(detectLoop);
+        }
+    })
+    .catch(err => {
+        console.error('Detection error:', err);
+        if (detecting) {
+            setTimeout(detectLoop, 100);
+        }
+    });
+}
+
+function updateDisplay(data) {
+    // Update detection count
+    if (data.hand_detected || data.fingers > 0) {
+        detectionCount++;
+        document.getElementById('detection-count').textContent = detectionCount;
+    }
+    
+    // Show EITHER gesture OR finger count, not both
+    if (data.gesture_type && data.gesture_type !== 'none' && data.gesture_type !== 'error') {
+        // Show gesture, hide finger count
+        document.getElementById('gesture-display').style.display = 'flex';
+        document.getElementById('finger-display').style.display = 'none';
+        document.getElementById('gesture-type').textContent = data.gesture_type;
+    } else if (data.fingers !== undefined && data.fingers > 0) {
+        // Show finger count, hide gesture
+        document.getElementById('finger-display').style.display = 'flex';
+        document.getElementById('gesture-display').style.display = 'none';
+        document.getElementById('finger-count').textContent = data.fingers;
+    } else {
+        // Show "None" for gesture
+        document.getElementById('gesture-display').style.display = 'flex';
+        document.getElementById('finger-display').style.display = 'none';
+        document.getElementById('gesture-type').textContent = 'None';
+    }
+    
+    // Update confidence
+    let confidence = data.confidence || 0;
+    document.getElementById('confidence').textContent = Math.round(confidence * 100) + '%';
+    
+    // Update model status
+    if (data.model_loaded) {
+        document.getElementById('model-status').textContent = '✅ Loaded';
+        document.getElementById('model-status').style.color = '#4caf50';
+    } else {
+        document.getElementById('model-status').textContent = '❌ Not Loaded';
+        document.getElementById('model-status').style.color = '#f44336';
+    }
+    
+    // Update AI prediction status
+    if (data.model_prediction) {
+        document.getElementById('model-prediction').textContent = '✅ Yes';
+        document.getElementById('model-prediction').style.color = '#4caf50';
+    } else {
+        document.getElementById('model-prediction').textContent = '❌ No';
+        document.getElementById('model-prediction').style.color = '#ff9800';
+    }
+    
+    // Update trained gestures count
+    if (data.trained_gestures && data.trained_gestures.length > 0) {
+        document.getElementById('trained-gestures').textContent = data.trained_gestures.length;
+        document.getElementById('trained-gestures').title = data.trained_gestures.join(', ');
+    } else {
+        document.getElementById('trained-gestures').textContent = '0';
+    }
+    
+    // Update arm detection (TODO: need to add these to the detection endpoint)
+    if (data.arm_side) {
+        document.getElementById('arm-side').textContent = data.arm_side;
+    }
+    
+    // Bracelet detection
+    if (data.bracelet_detected) {
+        document.getElementById('bracelet-status').textContent = 'Yes';
+        document.getElementById('bracelet-status').style.color = '#4caf50';
+        document.getElementById('bracelet-color-row').style.display = 'flex';
+        document.getElementById('bracelet-color').textContent = data.bracelet_color || 'Unknown';
+    } else {
+        document.getElementById('bracelet-status').textContent = 'No';
+        document.getElementById('bracelet-status').style.color = '#666';
+        document.getElementById('bracelet-color-row').style.display = 'none';
+    }
+    
+    // Watch detection
+    if (data.watch_detected) {
+        document.getElementById('watch-status').textContent = 'Yes';
+        document.getElementById('watch-status').style.color = '#4caf50';
+        document.getElementById('watch-color-row').style.display = 'flex';
+        document.getElementById('watch-color').textContent = data.watch_color || 'Unknown';
+    } else {
+        document.getElementById('watch-status').textContent = 'No';
+        document.getElementById('watch-status').style.color = '#666';
+        document.getElementById('watch-color-row').style.display = 'none';
+    }
+}
+
+function addLog(message, type = 'info') {
+    let log = document.getElementById('log');
+    let entry = document.createElement('div');
+    entry.className = 'log-entry ' + type;
+    entry.textContent = new Date().toLocaleTimeString() + ' - ' + message;
+    log.insertBefore(entry, log.firstChild);
+    
+    // Keep only last 20 entries
+    while (log.children.length > 20) {
+        log.removeChild(log.lastChild);
+    }
+}
+
+function clearResults() {
+    document.getElementById('log').innerHTML = '';
+    detectionCount = 0;
+    document.getElementById('detection-count').textContent = '0';
+    addLog('Log cleared', 'info');
+}
+
+function drawVisualOverlays(data) {
+    // Clear the overlay canvas
+    overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    
+    if (!data.visual_overlays) return;
+    
+    const overlays = data.visual_overlays;
+    
+    // Get actual video dimensions
+    const videoRect = video.getBoundingClientRect();
+    const canvasRect = overlayCanvas.getBoundingClientRect();
+    
+    // Use actual video dimensions for more accurate scaling
+    const scaleX = canvasRect.width / videoRect.width * (video.videoWidth / 640);
+    const scaleY = canvasRect.height / videoRect.height * (video.videoHeight / 480);
+    
+    // Simplified scaling - use canvas dimensions directly
+    const finalScaleX = overlayCanvas.width / 640;
+    const finalScaleY = overlayCanvas.height / 480;
+    
+    // Draw connections (lines) first so they appear behind landmarks
+    overlays.connections.forEach(conn => {
+        overlayCtx.strokeStyle = conn.type === 'hand' ? '#00ff00' : '#0088ff';
+        overlayCtx.lineWidth = 2;
+        overlayCtx.beginPath();
+        overlayCtx.moveTo(conn.x1 * finalScaleX, conn.y1 * finalScaleY);
+        overlayCtx.lineTo(conn.x2 * finalScaleX, conn.y2 * finalScaleY);
+        overlayCtx.stroke();
+    });
+    
+    // Draw circles
+    overlays.circles.forEach(circle => {
+        overlayCtx.strokeStyle = circle.type === 'wrist' ? '#ffff00' : '#ff8800';
+        overlayCtx.lineWidth = 2;
+        overlayCtx.beginPath();
+        overlayCtx.arc(circle.x * finalScaleX, circle.y * finalScaleY, circle.radius * finalScaleX, 0, 2 * Math.PI);
+        overlayCtx.stroke();
+    });
+    
+    // Draw rectangles
+    overlays.rectangles.forEach(rect => {
+        overlayCtx.strokeStyle = rect.type === 'bracelet' ? '#00ff00' : '#0000ff';
+        overlayCtx.lineWidth = 2;
+        overlayCtx.strokeRect(rect.x * finalScaleX, rect.y * finalScaleY, rect.width * finalScaleX, rect.height * finalScaleY);
+    });
+    
+    // Draw landmarks (points)
+    overlays.landmarks.forEach(landmark => {
+        overlayCtx.fillStyle = landmark.type === 'hand' ? '#ff0000' : '#00ffff';
+        overlayCtx.beginPath();
+        overlayCtx.arc(landmark.x * finalScaleX, landmark.y * finalScaleY, 5, 0, 2 * Math.PI);
+        overlayCtx.fill();
+    });
+    
+    // Draw text labels
+    overlays.texts.forEach(text => {
+        overlayCtx.fillStyle = '#ffffff';
+        overlayCtx.strokeStyle = '#000000';
+        overlayCtx.lineWidth = 1;
+        overlayCtx.font = '12px Arial';
+        overlayCtx.strokeText(text.text, text.x * finalScaleX, text.y * finalScaleY);
+        overlayCtx.fillText(text.text, text.x * finalScaleX, text.y * finalScaleY);
+    });
+}
+
+function updateDebugDisplay(data) {
+    // Hand Detection Debug
+    const handsCount = data.landmarks ? data.landmarks.length : 0;
+    document.getElementById('debug-hands-count').textContent = handsCount;
+    
+    // Show detailed hand data if available
+    if (data.debug_handedness) {
+        document.getElementById('debug-handedness').textContent = JSON.stringify(data.debug_handedness);
+    } else if (data.arm_side) {
+        document.getElementById('debug-handedness').textContent = `Detected: ${data.arm_side}`;
+    } else {
+        document.getElementById('debug-handedness').textContent = 'None detected';
+    }
+    
+    document.getElementById('debug-confidence-scores').textContent = 
+        data.confidence ? `${Math.round(data.confidence * 100)}%` : 'None';
+    
+    // Wrist positions
+    if (data.landmarks && data.landmarks.length > 0) {
+        const wristPos = data.landmarks[0][0]; // First hand, wrist landmark
+        document.getElementById('debug-wrist-pos').textContent = 
+            `(${wristPos.x.toFixed(3)}, ${wristPos.y.toFixed(3)})`;
+    } else {
+        document.getElementById('debug-wrist-pos').textContent = 'None';
+    }
+    
+    // Pose Debug
+    document.getElementById('debug-pose-found').textContent = 
+        data.pose_detected ? 'Yes' : 'No';
+    
+    // Accessory Debug
+    if (data.debug_colors) {
+        document.getElementById('debug-colors').textContent = data.debug_colors;
+    }
+    
+    if (data.debug_wrist_region) {
+        document.getElementById('debug-wrist-region').textContent = data.debug_wrist_region;
+    }
+    
+    const colorAnalysis = [];
+    if (data.bracelet_detected) {
+        colorAnalysis.push(`Bracelet: ${data.bracelet_color || 'Unknown'}`);
+    }
+    if (data.watch_detected) {
+        colorAnalysis.push(`Watch: ${data.watch_color || 'Unknown'}`);
+    }
+    document.getElementById('debug-color-analysis').textContent = 
+        colorAnalysis.length > 0 ? colorAnalysis.join(', ') : 'None detected';
+}
+
+// Test Functions
+let currentTestMode = null;
+
+function startLeftHandTest() {
+    currentTestMode = 'left_hand';
+    document.getElementById('current-test').textContent = 
+        'Show your LEFT HAND with different finger counts (0-5)';
+    document.getElementById('current-test').style.color = '#4caf50';
+    addLog('🖐️ LEFT HAND TEST: Show 0, 1, 2, 3, 4, 5 fingers', 'success');
+}
+
+function startRightHandTest() {
+    currentTestMode = 'right_hand';
+    document.getElementById('current-test').textContent = 
+        'Show your RIGHT HAND with different finger counts (0-5)';
+    document.getElementById('current-test').style.color = '#2196f3';
+    addLog('🖐️ RIGHT HAND TEST: Show 0, 1, 2, 3, 4, 5 fingers', 'success');
+}
+
+function startBraceletTest() {
+    currentTestMode = 'bracelet';
+    document.getElementById('current-test').textContent = 
+        'Show your wrist WITH and WITHOUT a bracelet';
+    document.getElementById('current-test').style.color = '#ff9800';
+    addLog('💍 BRACELET TEST: Show wrist with/without bracelet', 'warning');
+}
+
+function startWatchTest() {
+    currentTestMode = 'watch';
+    document.getElementById('current-test').textContent = 
+        'Show your wrist WITH and WITHOUT a watch';
+    document.getElementById('current-test').style.color = '#9c27b0';
+    addLog('⌚ WATCH TEST: Show wrist with/without watch', 'warning');
+}
+</script>
+{% endblock %}
